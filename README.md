@@ -7,13 +7,18 @@ Invitación de boda en castellano, pensada para el móvil. Los nombres, la fecha
 ```bash
 export NOTION_TOKEN=secret_de_la_integracion
 export NOTION_PAGE_ID=4429cbf42ddf81509410ff78a793684e
-npm start
+pnpm install
+pnpm dev
 ```
 
-La página queda en http://127.0.0.1:4173 y vuelve a leer Notion cada 15 segundos.
+La página queda en http://127.0.0.1:3000 y vuelve a leer Notion cada 15 segundos.
 
 ## Comprobación
 
 ```bash
-npm test
+pnpm test
+pnpm build
+pnpm test:e2e
+pnpm lint
+pnpm format
 ```

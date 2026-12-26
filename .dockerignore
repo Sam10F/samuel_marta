@@ -1,0 +1,10 @@
+node_modules
+.nuxt
+.output
+.git
+.claude
+Agents.md
+data
+playwright-report
+test-results
+.env

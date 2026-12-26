@@ -1,0 +1,10 @@
+.nuxt
+.output
+node_modules
+pnpm-lock.yaml
+playwright-report
+test-results
+data
+coverage
+.claude
+Agents.md
