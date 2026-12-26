@@ -46,7 +46,8 @@ export function whatsAppNumber(phone) {
 }
 
 function softBreak(escaped) {
-  return escaped.replace(/[^\s<&]{16,}/g, (word) => word.replace(/(.{8})/g, "$1<wbr>"));
+  const marked = escaped.replace(/@/g, "<wbr>@").replace(/\./g, "<wbr>.");
+  return marked.replace(/[^\s<&]{24,}/g, (word) => word.replace(/(.{12})/g, "$1<wbr>"));
 }
 
 function linkifyPlain(escaped) {
@@ -84,24 +85,38 @@ export function plainFromRichText(richText = []) {
   return richText.map((part) => part.plain_text ?? part.text?.content ?? "").join("");
 }
 
+const GENERIC_LABEL = /^(telefono|correo|email|e-mail|mail|whatsapp|movil|tlf|tel)$/i;
+
 export function extractContacts(plain) {
   const contacts = [];
+  let pendingLabel = "";
   for (const line of String(plain).split(/\n+/)) {
-    const emails = line.match(EMAIL) || [];
-    const phones = (line.match(PHONE) || []).filter((phone) => {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    const emails = trimmed.match(EMAIL) || [];
+    const phones = (trimmed.match(PHONE) || []).filter((phone) => {
       const digits = phone.replace(/\D/g, "");
       return digits.length >= 9 && digits.length <= 15;
     });
-    if (!emails.length && !phones.length) continue;
-    let label = line;
+    if (!emails.length && !phones.length) {
+      pendingLabel = trimmed;
+      continue;
+    }
+    let label = trimmed;
     for (const email of emails) label = label.replace(email, " ");
     for (const phone of phones) label = label.replace(phone, " ");
     label = label.replace(/[|:·,–—-]+/g, " ").replace(/\s+/g, " ").trim();
-    contacts.push({
-      label,
-      emails: [...new Set(emails.map((email) => email.toLowerCase()))],
-      phones: [...new Set(phones.map(normalizePhone))],
-    });
+    const normalized = label.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+    if (!label || GENERIC_LABEL.test(normalized)) label = pendingLabel;
+    const emailList = [...new Set(emails.map((email) => email.toLowerCase()))];
+    const phoneList = [...new Set(phones.map(normalizePhone))];
+    const previous = contacts[contacts.length - 1];
+    if (previous && previous.label === label) {
+      for (const email of emailList) if (!previous.emails.includes(email)) previous.emails.push(email);
+      for (const phone of phoneList) if (!previous.phones.includes(phone)) previous.phones.push(phone);
+      continue;
+    }
+    contacts.push({ label, emails: emailList, phones: phoneList });
   }
   return contacts;
 }

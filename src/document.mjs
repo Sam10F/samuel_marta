@@ -106,7 +106,7 @@ function sectionFromHeading(heading, blocks) {
     heading,
     role: sectionRole(heading),
     html,
-    plain: plain.replace(/\s+/g, " ").trim(),
+    plain: uniqueLines(plain),
     contacts: extractContacts(plain),
     links,
     images,
@@ -148,18 +148,32 @@ export function documentFromNotion({ title, blocks = [], coverUrl = null }) {
 
   const date = bodySections.find((section) => section.role === "date" && !section.empty);
   const place = bodySections.find((section) => section.role === "place" && !section.empty);
+  const dateText = uniqueLines(date?.plain || "");
+  const placeText = uniqueLines(place?.plain || "");
   const contacts = bodySections.flatMap((section) => section.contacts);
   if (intro) contacts.push(...intro.contacts);
 
   return {
     title: pageTitle,
     coverUrl: safeUrl(coverUrl),
-    dateText: date?.plain || "",
-    placeText: place?.plain || "",
+    dateText,
+    placeText,
     introHtml: intro && !intro.empty ? intro.html : "",
     sections: bodySections,
     contacts: dedupeContacts(contacts),
   };
+}
+
+function uniqueLines(plain) {
+  const seen = new Set();
+  const lines = [];
+  for (const line of String(plain).split(/\n+/)) {
+    const trimmed = line.trim();
+    if (!trimmed || seen.has(trimmed)) continue;
+    seen.add(trimmed);
+    lines.push(trimmed);
+  }
+  return lines.join("\n");
 }
 
 function dedupeContacts(contacts) {

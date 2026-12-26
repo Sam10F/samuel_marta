@@ -14,7 +14,7 @@ const CSS = `
     --gold: #e7b15a;
   }
   * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
+  html { scroll-behavior: smooth; overflow-x: clip; max-width: 100%; }
   body {
     margin: 0;
     max-width: 100%;
@@ -30,6 +30,10 @@ const CSS = `
   }
   img, video, svg, iframe { max-width: 100%; height: auto; }
   a { color: var(--clay-dark); }
+  .wrap, main, header, nav, section, .panel, form, .actions, .choice {
+    min-width: 0;
+    max-width: 100%;
+  }
   .wrap { width: min(40rem, calc(100% - 2rem)); margin: 0 auto; }
   .skip {
     position: absolute;
@@ -58,7 +62,7 @@ const CSS = `
     font-weight: 600;
     line-height: 1.15;
   }
-  h1 { margin: 0; font-size: clamp(2.5rem, 12vw, 4.2rem); }
+  h1 { margin: 0; max-width: 100%; font-size: clamp(2rem, 11vw, 4.2rem); }
   .when, .where { margin: 0.85rem 0 0; font-size: 1.25rem; }
   .where { color: var(--muted); }
   .cover {
@@ -110,7 +114,8 @@ const CSS = `
     border-left: 4px solid var(--gold);
     border-radius: 0.8rem;
   }
-  .actions { display: grid; gap: 0.7rem; margin-top: 1rem; }
+  .actions { display: grid; gap: 0.7rem; margin-top: 1rem; width: 100%; }
+  .actions .button, form button.primary { width: 100%; }
   .button.primary, button.primary { background: var(--clay); color: white; border: 0; }
   .button.secondary, button.secondary { background: transparent; color: var(--leaf); border: 2px solid var(--leaf); }
   form { display: grid; gap: 0.85rem; }
@@ -237,8 +242,8 @@ export function renderWedding(doc) {
     <header class="hero wrap">
       <div class="sun" aria-hidden="true"></div>
       <h1>${escapeHtml(title)}</h1>
-      ${doc.dateText ? `<p class="when">${escapeHtml(doc.dateText)}</p>` : ""}
-      ${doc.placeText ? `<p class="where">${escapeHtml(doc.placeText)}</p>` : ""}
+      ${doc.dateText ? `<p class="when">${escapeHtml(doc.dateText).replaceAll("\n", "<br>")}</p>` : ""}
+      ${doc.placeText ? `<p class="where">${escapeHtml(doc.placeText).replaceAll("\n", "<br>")}</p>` : ""}
       ${map}
     </header>
     ${nav}

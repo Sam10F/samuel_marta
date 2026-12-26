@@ -46,6 +46,44 @@ test("renders Notion content in Spanish and hides empty sections", () => {
   assert.match(html, /overflow-x:\s*clip/);
 });
 
+test("groups each person's phone and email under the name written above them", () => {
+  const doc = documentFromNotion({
+    title: "Ana y Luis",
+    blocks: [
+      { type: "heading_2", heading_2: { rich_text: [{ plain_text: "Nombres" }] } },
+      { type: "paragraph", paragraph: { rich_text: [{ plain_text: "Ana Example" }] } },
+      { type: "paragraph", paragraph: { rich_text: [{ plain_text: "Luis Example" }] } },
+      { type: "heading_2", heading_2: { rich_text: [{ plain_text: "Fecha" }] } },
+      { type: "paragraph", paragraph: { rich_text: [{ plain_text: "12 de junio de 2027" }] } },
+      { type: "paragraph", paragraph: { rich_text: [{ plain_text: "12 de junio de 2027" }] } },
+      { type: "heading_2", heading_2: { rich_text: [{ plain_text: "Lugar" }] } },
+      { type: "paragraph", paragraph: { rich_text: [{ plain_text: "Finca El Roble, Burgos" }] } },
+      { type: "heading_2", heading_2: { rich_text: [{ plain_text: "Contacto para los invitados" }] } },
+      { type: "paragraph", paragraph: { rich_text: [{ plain_text: "Ana Example" }] } },
+      { type: "bulleted_list_item", bulleted_list_item: { rich_text: [{ plain_text: "Teléfono: +34 600 111 222" }] } },
+      { type: "bulleted_list_item", bulleted_list_item: { rich_text: [{ plain_text: "Correo: ana.nombre.muy.largo.para.el.movil@example.com" }] } },
+      { type: "paragraph", paragraph: { rich_text: [{ plain_text: "Luis Example" }] } },
+      { type: "bulleted_list_item", bulleted_list_item: { rich_text: [{ plain_text: "Teléfono: +34 600 333 444" }] } },
+      { type: "bulleted_list_item", bulleted_list_item: { rich_text: [{ plain_text: "Correo: luis@example.com" }] } },
+      { type: "heading_2", heading_2: { rich_text: [{ plain_text: "Historia" }] } },
+      { type: "paragraph", paragraph: { rich_text: [{ plain_text: "" }] } },
+      { type: "heading_2", heading_2: { rich_text: [{ plain_text: "Horario del día" }] } },
+      { type: "heading_2", heading_2: { rich_text: [{ plain_text: "Fotos" }] } },
+      { type: "heading_2", heading_2: { rich_text: [{ plain_text: "Confirmación de asistencia" }] } },
+    ],
+  });
+  const html = renderWedding(doc);
+  assert.equal(doc.dateText, "12 de junio de 2027");
+  assert.match(html, /Llamar a Ana Example/);
+  assert.match(html, /Correo a Luis Example/);
+  assert.match(html, /WhatsApp a Ana Example/);
+  assert.doesNotMatch(html, /Llamar a Teléfono/);
+  assert.doesNotMatch(html, /Historia/);
+  assert.doesNotMatch(html, /Horario del día/);
+  assert.match(html, /name="nombre"/);
+  assert.match(html, /<wbr>/);
+});
+
 test("a couple's own confirmation link replaces the generated form", () => {
   const doc = documentFromNotion({
     title: "Ana y Luis",
