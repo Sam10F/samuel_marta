@@ -16,7 +16,7 @@ export function safeUrl(value: unknown) {
   const raw = String(value ?? '').trim()
   if (!raw) return null
   if (/^mailto:/i.test(raw)) {
-    const address = raw.slice(7).split('?')[0]
+    const address = raw.slice(7).split('?')[0] ?? ''
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) ? raw : null
   }
   if (/^tel:/i.test(raw)) {
