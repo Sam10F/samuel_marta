@@ -6,7 +6,7 @@ Invitación de boda en castellano, pensada para el móvil. Los nombres, la fecha
 
 ```bash
 export NOTION_TOKEN=secret_de_la_integracion
-export NOTION_PAGE_ID=4429cbf42ddf81509410ff78a793684e
+export NOTION_PAGE_ID=4439cbf42ddf81c2a2e4cf5cb87e270b
 pnpm install
 pnpm dev
 ```

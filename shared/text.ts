@@ -165,3 +165,69 @@ export function sectionRole(heading: string): SectionRole {
 export function contactPhrase(action: string, label: string) {
   return label ? `${action} a ${label}` : action
 }
+
+function fold(value: string) {
+  return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+}
+
+function cleanEventText(value: string) {
+  return value
+    .replace(/\p{Extended_Pictographic}/gu, '')
+    .replace(/[\uFE0F\u200D]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function eventKey(value: string) {
+  return fold(cleanEventText(value)).replace(/[^a-z0-9]+/g, '')
+}
+
+const PLACE_MARK = /📍|📌|🗺/
+const DATE_MARK = /📅|📆|🗓/
+const TIME_MARK = /🕐|🕑|🕒|🕓|🕔|🕕|🕖|🕗|🕘|🕙|🕚|🕛|⏰/
+
+export function splitEventLine(plain: string) {
+  const lines = plain
+    .split(/\n+/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+  const first = lines[0]
+  if (!first) return null
+  const dates: string[] = []
+  const places: string[] = []
+  const unknown: string[] = []
+  let marked = false
+  for (const part of first.split(/\s*[·•|]\s*/u)) {
+    const text = cleanEventText(part)
+    if (!text) continue
+    if (PLACE_MARK.test(part)) {
+      places.push(text)
+      marked = true
+    } else if (DATE_MARK.test(part) || TIME_MARK.test(part) || /^\d{1,2}[:.]\d{2}$/.test(text)) {
+      dates.push(text)
+      marked = true
+    } else unknown.push(text)
+  }
+  if (!marked && unknown.length >= 2) {
+    dates.push(unknown[0] || '')
+    places.push(...unknown.slice(1))
+  } else dates.push(...unknown)
+  const date = dates.filter(Boolean).join(', ')
+  const place = places.filter(Boolean).join(', ')
+  if (!date || !place) return null
+  return { date, place }
+}
+
+export function eventLineCovers(plain: string, parsed: { date: string; place: string }) {
+  const lines = plain
+    .split(/\n+/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+  if (lines.length !== 1) return false
+  return eventKey(lines[0] || '') === eventKey(`${parsed.date}${parsed.place}`)
+}
+
+export function isEventHeading(heading: string) {
+  const text = fold(heading)
+  return text.includes('informacion del evento') || text === 'el evento'
+}

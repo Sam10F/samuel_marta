@@ -3,7 +3,8 @@ import type { Contact, Rsvp, Section, ThanksAction, WeddingDocument } from './ty
 
 export function visibleSections(doc: WeddingDocument) {
   return doc.sections.filter((section) => {
-    if (section.role === 'date' || section.role === 'place') return false
+    if (section.role === 'date' || section.role === 'place' || section.role === 'event')
+      return false
     if (section.empty && section.role !== 'confirmation') return false
     return true
   })

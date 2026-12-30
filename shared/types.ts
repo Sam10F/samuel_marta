@@ -16,6 +16,7 @@ export interface NotionBlock {
   type: string
   has_children?: boolean
   children?: NotionBlock[]
+  database?: NotionDatabase
   [key: string]: unknown
 }
 
@@ -31,7 +32,35 @@ export interface SectionImage {
 }
 
 export type SectionRole =
-  'confirmation' | 'contact' | 'date' | 'place' | 'photos' | 'story' | 'schedule' | 'general'
+  | 'confirmation'
+  | 'contact'
+  | 'date'
+  | 'place'
+  | 'event'
+  | 'photos'
+  | 'story'
+  | 'schedule'
+  | 'general'
+
+export interface NotionFile {
+  name: string
+  url: string
+}
+
+export interface NotionCell {
+  name: string
+  type: string
+  text: string
+  files?: NotionFile[]
+}
+
+export interface NotionRow {
+  cells: NotionCell[]
+}
+
+export interface NotionDatabase {
+  rows: NotionRow[]
+}
 
 export interface Section {
   id: string
