@@ -11,23 +11,44 @@ const line = computed(() =>
 )
 const photos = computed(() => heroPhotos(doc.value))
 const photoIndex = ref(0)
+const rotationMs = 7000
 let timer = 0
+let reduceMotion = false
 
 const photoLabel = computed(() => {
   const total = photos.value.length
-  const current = photoIndex.value + 1
-  return `Foto ${current} de ${total}. Ver la siguiente.`
+  if (total < 2) return ''
+  const photo = photos.value[photoIndex.value]
+  const place = `Foto ${photoIndex.value + 1} de ${total}`
+  return photo?.alt ? `${place}. ${photo.alt}` : place
 })
 
-function nextPhoto() {
-  if (photos.value.length < 2) return
-  photoIndex.value = (photoIndex.value + 1) % photos.value.length
+function changePhoto(delta: number) {
+  const total = photos.value.length
+  if (total < 2) return
+  photoIndex.value = (photoIndex.value + delta + total) % total
+}
+
+function startRotation() {
+  window.clearInterval(timer)
+  timer = 0
+  if (reduceMotion || photos.value.length < 2) return
+  timer = window.setInterval(() => changePhoto(1), rotationMs)
+}
+
+function showPrevious() {
+  changePhoto(-1)
+  startRotation()
+}
+
+function showNext() {
+  changePhoto(1)
+  startRotation()
 }
 
 onMounted(() => {
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  if (reduce || photos.value.length < 2) return
-  timer = window.setInterval(nextPhoto, 7000)
+  reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  startRotation()
 })
 
 onBeforeUnmount(() => window.clearInterval(timer))
@@ -45,13 +66,7 @@ useSeoMeta({
     <InvitationMissing v-if="loadError" :message="loadError" />
     <main v-else-if="doc" id="contenido" class="frame">
       <section class="hero">
-        <button
-          v-if="photos.length > 1"
-          class="hero-hit"
-          type="button"
-          :aria-label="photoLabel"
-          @click="nextPhoto"
-        >
+        <div class="hero-still">
           <img
             v-for="(photo, index) in photos"
             :key="photo.src"
@@ -59,9 +74,21 @@ useSeoMeta({
             :alt="index === photoIndex ? photo.alt : ''"
             :class="{ on: index === photoIndex }"
           />
-        </button>
-        <div v-else class="hero-still">
-          <img v-if="photos[0]" :src="photos[0].src" :alt="photos[0].alt" />
+        </div>
+        <p v-if="photos.length > 1" class="sr-only" aria-live="polite" aria-atomic="true">
+          {{ photoLabel }}
+        </p>
+        <div v-if="photos.length > 1" class="hero-controls">
+          <button class="hero-nav" type="button" aria-label="Foto anterior" @click="showPrevious">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M14.5 5.5 8 12l6.5 6.5" />
+            </svg>
+          </button>
+          <button class="hero-nav" type="button" aria-label="Foto siguiente" @click="showNext">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M9.5 5.5 16 12l-6.5 6.5" />
+            </svg>
+          </button>
         </div>
         <div class="topbar">
           <div class="topbar-inner">
