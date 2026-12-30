@@ -134,7 +134,8 @@ export async function expectHome(page: Page, options: HomeExpect) {
   expect(Math.abs((frame?.hero || 0) - (frame?.frame || 0))).toBeLessThanOrEqual(1)
   expect(frame?.left || 1).toBeLessThanOrEqual(1)
   expect(frame?.barTop || 1).toBeLessThanOrEqual(1)
-  expect(frame?.veil).toMatch(/rgba\(247,245,242,0\.5/)
+  const veil = options.width < 800 ? /rgba\(247,245,242,0\.94/ : /rgba\(247,245,242,0\.5/
+  expect(frame?.veil).toMatch(veil)
 
   const when = page.locator('.when')
   await expect(when.locator('.when-date')).toHaveText(options.date)
