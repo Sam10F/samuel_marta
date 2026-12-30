@@ -7,20 +7,24 @@
   --ink-strong: #212121;
   --muted: #424242;
   --dot: #9d9c9a;
-  --current: #d98f6a;
-  --current-dark: #bf7e5e;
+  --current: #8b5c44;
+  --current-dark: #7a503b;
+  --danger: #7f1d1d;
   --side: #f2f2f2;
   --info: #20b0de;
-  --line: #c6c6c6;
+  --line: #ffffff;
   --song: #f5f4f2;
   --script: 'Great Vibes', cursive;
   --serif: 'Playfair Display', serif;
   --sans: 'Lato', sans-serif;
+  --ui-primary: #14532d;
+  --ui-error: var(--danger);
 }
 
 html {
   overflow-x: clip;
   max-width: 100%;
+  font-size: 100%;
 }
 
 body {
@@ -30,8 +34,9 @@ body {
   background: var(--ground);
   color: var(--ink-strong);
   font-family: var(--sans);
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1.5;
+  overflow-wrap: break-word;
 }
 
 img,
@@ -42,11 +47,10 @@ iframe {
   height: auto;
 }
 
-a:focus-visible,
-button:focus-visible,
-input:focus-visible {
-  outline: 2px solid var(--current);
-  outline-offset: 3px;
+:focus-visible {
+  outline: 3px solid var(--ink-strong);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #fff;
 }
 
 .skip {
@@ -100,11 +104,15 @@ input:focus-visible {
   padding: 2rem 0 1.2rem;
 }
 
+.topbar .mast {
+  background: var(--band);
+}
+
 .monogram {
   flex: 0 0 auto;
   color: var(--ink);
   font-family: var(--script);
-  font-size: 48px;
+  font-size: 3rem;
   line-height: 1;
   text-decoration: none;
   white-space: nowrap;
@@ -112,7 +120,7 @@ input:focus-visible {
 
 .monogram .amp {
   margin: 0 0.12em 0 0.04em;
-  font-size: 36px;
+  font-size: 2.25rem;
 }
 
 .menu {
@@ -123,9 +131,13 @@ input:focus-visible {
 }
 
 .menu a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
   color: var(--ink);
   font-family: var(--sans);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 400;
   letter-spacing: 0.04em;
   text-decoration: none;
@@ -135,6 +147,9 @@ input:focus-visible {
 .menu a[aria-current='page'] {
   color: var(--current);
   font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
 }
 
 .menu a:hover:not([aria-current='page']) {
@@ -239,24 +254,33 @@ input:focus-visible {
 
 .hero-copy {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   display: flex;
   min-height: 910px;
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  padding: 8rem 1.25rem 4.5rem;
+  padding: 8rem 0 3.2rem;
   text-align: center;
   pointer-events: none;
 }
 
+.hero-panel {
+  width: 100%;
+  padding: 1.5rem 1.25rem 0.6rem;
+  background: rgba(22, 16, 14, 0.84);
+  color: #fff;
+}
+
 .hero-copy h1 {
+  max-width: 100%;
   margin: 0;
   color: #fff;
   font-family: var(--script);
-  font-size: clamp(64px, 10vw, 140px);
+  font-size: clamp(1.35rem, 10vw, 8.75rem);
   font-weight: 400;
   line-height: 0.95;
+  overflow-wrap: break-word;
 }
 
 .when {
@@ -265,17 +289,20 @@ input:focus-visible {
   align-items: center;
   justify-content: center;
   gap: 0.4rem 1.6rem;
+  max-width: 100%;
   margin: 0.8rem 0 0;
   color: #fff;
   font-family: var(--serif);
-  font-size: clamp(18px, 2.4vw, 30px);
+  font-size: clamp(1.05rem, 2.4vw, 1.875rem);
   font-style: italic;
 }
 
 .when a {
   color: inherit;
-  text-decoration: none;
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
   pointer-events: auto;
+  overflow-wrap: anywhere;
 }
 
 .when a:hover {
@@ -296,28 +323,32 @@ input:focus-visible {
 
 .clock {
   display: flex;
+  width: 100%;
   flex-wrap: wrap;
   justify-content: center;
   margin-top: 2.2rem;
 }
 
 .clock-item {
-  width: 130px;
+  width: 25%;
+  max-width: 8.125rem;
+  min-width: 0;
 }
 
 .clock-num {
   display: flex;
-  width: 72px;
-  height: 72px;
+  width: min(4.5rem, 100%);
+  aspect-ratio: 1;
+  height: auto;
   align-items: center;
   justify-content: center;
   margin: 0 auto;
   border: 2px solid var(--line);
-  border-radius: 36px;
-  background: rgba(255, 255, 255, 0.2);
+  border-radius: 50%;
+  background: rgba(22, 16, 14, 0.55);
   color: #fff;
   font-family: var(--sans);
-  font-size: 24px;
+  font-size: 1.5rem;
   font-weight: 600;
 }
 
@@ -325,7 +356,7 @@ input:focus-visible {
   margin-top: 1.15rem;
   color: #fff;
   font-family: var(--serif);
-  font-size: 18px;
+  font-size: 1.125rem;
   font-style: italic;
   font-variant: all-small-caps;
   letter-spacing: 0.08em;
@@ -357,7 +388,7 @@ input:focus-visible {
   background: var(--side);
   color: var(--ink-strong);
   font-family: var(--sans);
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 600;
   text-decoration: none;
 }
@@ -375,12 +406,19 @@ input:focus-visible {
 .side a:hover,
 .side a[aria-current='page'] {
   background: var(--info);
-  color: #fff;
+  color: var(--ink-strong);
+}
+
+.side a[aria-current='page'] {
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.18em;
 }
 
 .side a:hover .mark,
 .side a[aria-current='page'] .mark {
-  background: #fff;
+  background: var(--ink-strong);
 }
 
 .info-title {
@@ -389,7 +427,7 @@ input:focus-visible {
   border-bottom: 1px solid var(--ink-strong);
   color: var(--ink-strong);
   font-family: var(--sans);
-  font-size: 36px;
+  font-size: 2.25rem;
   font-weight: 600;
 }
 
@@ -405,7 +443,7 @@ input:focus-visible {
 .music-empty {
   color: var(--ink-strong);
   font-family: var(--sans);
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 300;
   line-height: 1.6;
 }
@@ -420,6 +458,7 @@ input:focus-visible {
 
 .info-text a {
   color: inherit;
+  overflow-wrap: anywhere;
 }
 
 .info-text strong,
@@ -432,7 +471,7 @@ input:focus-visible {
   padding-bottom: 0.6rem;
   border-bottom: 1px solid var(--ink-strong);
   font-family: var(--sans);
-  font-size: 24px;
+  font-size: 1.5rem;
 }
 
 .info-photo {
@@ -448,7 +487,7 @@ input:focus-visible {
 .contact h3 {
   margin: 1rem 0 0.4rem;
   font-family: var(--sans);
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 600;
 }
 
@@ -457,6 +496,27 @@ input:focus-visible {
   flex-wrap: wrap;
   gap: 0.6rem;
   margin-top: 0.8rem;
+}
+
+.action {
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+}
+
+a.action.bg-primary,
+button.action.bg-primary {
+  background-color: #14532d;
+  color: #fff;
+}
+
+a.action.bg-primary:hover,
+button.action.bg-primary:hover {
+  background-color: #0f3d22;
+  color: #fff;
+}
+
+.action.ring {
+  box-shadow: inset 0 0 0 1px #4d4d4d;
 }
 
 .music {
@@ -480,7 +540,7 @@ input:focus-visible {
   margin: 0;
   color: var(--muted);
   font-family: var(--serif);
-  font-size: clamp(26px, 3vw, 32px);
+  font-size: clamp(1.625rem, 3vw, 2rem);
   font-style: italic;
   font-weight: 400;
 }
@@ -493,7 +553,7 @@ input:focus-visible {
 
 .music-lead {
   margin: 1.8rem auto 0;
-  font-size: 18px;
+  font-size: 1.125rem;
 }
 
 .music-form {
@@ -506,15 +566,24 @@ input:focus-visible {
   width: 100%;
   margin-top: 0.7rem;
   padding: 1.05rem 1.1rem;
-  border: 2px solid #a0a0a0;
+  border: 2px solid #6e6e6e;
   border-radius: 5px;
   color: var(--ink-strong);
   font-family: var(--sans);
-  font-size: 16px;
+  font-size: 1rem;
+}
+
+.music-form input::placeholder {
+  color: #595959;
+  opacity: 1;
 }
 
 .music-form input:focus {
-  border-color: var(--current);
+  border-color: var(--ink-strong);
+}
+
+.music-form input[aria-invalid='true'] {
+  border-color: var(--danger);
 }
 
 .add-song {
@@ -527,7 +596,7 @@ input:focus-visible {
   background: var(--current);
   color: #fff;
   font-family: var(--serif);
-  font-size: 20px;
+  font-size: 1.25rem;
   font-style: italic;
   font-weight: 700;
   cursor: pointer;
@@ -537,16 +606,45 @@ input:focus-visible {
   background: var(--current-dark);
 }
 
-.music-error {
+.music-error,
+.field-error {
   margin-top: 0.8rem;
-  color: #f2897a;
-  font-size: 18px;
+  color: var(--danger);
+  font-size: 1.125rem;
+  font-weight: 600;
   text-align: center;
+}
+
+.field-error {
+  text-align: start;
+}
+
+.hp {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.rsvp [data-slot='legend'],
+.rsvp [data-slot='label'],
+.rsvp [data-slot='error'] {
+  color: var(--ink-strong);
+}
+
+.rsvp [data-slot='error'] {
+  color: var(--danger);
+  font-weight: 600;
 }
 
 .music-so-far {
   margin-top: 4rem;
-  font-size: 18px;
+  font-size: 1.125rem;
   text-align: left;
 }
 
@@ -558,7 +656,7 @@ input:focus-visible {
 
 .song {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.4fr) auto auto 34px;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.4fr) auto auto minmax(1.5rem, auto);
   gap: 0.6rem 1rem;
   align-items: center;
   margin-top: 0.4rem;
@@ -569,25 +667,27 @@ input:focus-visible {
 .song-artist,
 .song-title,
 .song-votes-label {
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-weight: 600;
 }
 
 .song-votes {
   color: var(--current);
-  font-size: 24px;
+  font-size: 1.5rem;
   font-weight: 600;
   text-align: right;
 }
 
 .vote {
-  width: 34px;
-  height: 34px;
+  width: 2.125rem;
+  height: 2.125rem;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
   border: 0;
   border-radius: 17px;
   background: var(--ink-strong);
   color: #fff;
-  font-size: 22px;
+  font-size: 1.375rem;
   line-height: 1;
   cursor: pointer;
 }
@@ -618,11 +718,11 @@ input:focus-visible {
   }
 
   .monogram {
-    font-size: 32px;
+    font-size: 2rem;
   }
 
   .monogram .amp {
-    font-size: 24px;
+    font-size: 1.5rem;
   }
 
   .menu {
@@ -647,7 +747,7 @@ input:focus-visible {
   }
 
   .song {
-    grid-template-columns: auto auto 34px;
+    grid-template-columns: auto auto minmax(1.5rem, auto);
   }
 
   .song-artist,
@@ -655,17 +755,17 @@ input:focus-visible {
     grid-column: 1 / -1;
   }
 
-  .clock-item {
-    width: 84px;
-  }
-
   .clock-num {
-    width: 64px;
-    height: 64px;
-    font-size: 20px;
+    font-size: 1.25rem;
   }
 
   .clock-label {
-    font-size: 14px;
+    font-size: 0.875rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-still img {
+    transition: none;
   }
 }

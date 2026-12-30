@@ -5,17 +5,30 @@ const props = defineProps<{ dateText: string }>()
 
 const parts = ref<CountdownParts | null>(countdownParts(props.dateText, Date.now()))
 let timer = 0
+let motionQuery: MediaQueryList | null = null
 
 function tick() {
   parts.value = countdownParts(props.dateText, Date.now())
 }
 
-onMounted(() => {
+function start() {
+  window.clearInterval(timer)
+  timer = 0
   tick()
+  if (motionQuery?.matches) return
   timer = window.setInterval(tick, 1000)
+}
+
+onMounted(() => {
+  motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
+  start()
+  motionQuery.addEventListener('change', start)
 })
 
-onBeforeUnmount(() => window.clearInterval(timer))
+onBeforeUnmount(() => {
+  motionQuery?.removeEventListener('change', start)
+  window.clearInterval(timer)
+})
 
 const units = computed(() => {
   const value = parts.value

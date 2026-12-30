@@ -14,6 +14,7 @@ const photoIndex = ref(0)
 const rotationMs = 7000
 let timer = 0
 let reduceMotion = false
+let motionQuery: MediaQueryList | null = null
 
 const photoLabel = computed(() => {
   const total = photos.value.length
@@ -46,12 +47,21 @@ function showNext() {
   startRotation()
 }
 
-onMounted(() => {
-  reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+function syncMotion() {
+  reduceMotion = Boolean(motionQuery?.matches)
   startRotation()
+}
+
+onMounted(() => {
+  motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
+  syncMotion()
+  motionQuery.addEventListener('change', syncMotion)
 })
 
-onBeforeUnmount(() => window.clearInterval(timer))
+onBeforeUnmount(() => {
+  motionQuery?.removeEventListener('change', syncMotion)
+  window.clearInterval(timer)
+})
 
 useSeoMeta({
   title: () => doc.value?.title || 'Boda',
@@ -75,6 +85,11 @@ useSeoMeta({
             :class="{ on: index === photoIndex }"
           />
         </div>
+        <div class="topbar">
+          <div class="topbar-inner">
+            <SiteHeader current="inicio" :names="names" />
+          </div>
+        </div>
         <p v-if="photos.length > 1" class="sr-only" aria-live="polite" aria-atomic="true">
           {{ photoLabel }}
         </p>
@@ -90,21 +105,20 @@ useSeoMeta({
             </svg>
           </button>
         </div>
-        <div class="topbar">
-          <div class="topbar-inner">
-            <SiteHeader current="inicio" :names="names" />
-          </div>
-        </div>
         <div class="hero-copy">
-          <h1>{{ script }}</h1>
-          <p v-if="line.date || line.place" class="when">
-            <LineOrnament />
-            <span v-if="line.date" class="when-date">{{ line.date }}</span>
-            <span v-if="line.date && line.place" class="when-dot">·</span>
-            <a v-if="line.place" class="when-place" :href="mapUrl(line.place)">{{ line.place }}</a>
-            <LineOrnament />
-          </p>
-          <CountdownClock v-if="doc.dateText" :date-text="doc.dateText" />
+          <div class="hero-panel">
+            <h1>{{ script }}</h1>
+            <p v-if="line.date || line.place" class="when">
+              <LineOrnament />
+              <span v-if="line.date" class="when-date">{{ line.date }}</span>
+              <span v-if="line.date && line.place" class="when-dot">·</span>
+              <a v-if="line.place" class="when-place" :href="mapUrl(line.place)">{{
+                line.place
+              }}</a>
+              <LineOrnament />
+            </p>
+            <CountdownClock v-if="doc.dateText" :date-text="doc.dateText" />
+          </div>
         </div>
       </section>
     </main>

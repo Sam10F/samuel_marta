@@ -33,7 +33,7 @@ useSeoMeta({
           <SiteHeader current="informacion" :names="names" />
         </div>
       </header>
-      <div id="contenido" class="info-layout">
+      <div class="info-layout">
         <nav class="side" aria-label="Información útil">
           <NuxtLink
             v-for="item in items"
@@ -45,7 +45,7 @@ useSeoMeta({
             {{ item.label }}
           </NuxtLink>
         </nav>
-        <div class="info-content">
+        <main id="contenido" class="info-content">
           <article v-for="(venue, index) in venues" :key="`${venue.title}-${index}`" class="venue">
             <h1 v-if="index === 0" class="info-title" :class="{ empty: !venue.title }">
               <span v-if="!venue.title" class="sr-only">{{ heading }}</span>
@@ -107,7 +107,7 @@ useSeoMeta({
               <ContactActions :contacts="[contact]" />
             </article>
           </section>
-        </div>
+        </main>
       </div>
     </div>
   </div>
