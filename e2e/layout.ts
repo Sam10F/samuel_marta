@@ -79,6 +79,22 @@ export async function expectMonogram(page: Page, names: string[]) {
   await expect(link).toHaveText(new RegExp(`^\\s*${letters.join('\\s*&\\s*')}\\s*$`))
 }
 
+export async function expectFavicon(page: Page) {
+  const icon = page.locator('link[rel="icon"]')
+  await expect(icon).toHaveAttribute('href', '/favicon.svg')
+  await expect(icon).toHaveAttribute('type', 'image/svg+xml')
+  const response = await page.request.get('/favicon.svg')
+  expect(response.ok()).toBeTruthy()
+  const body = await response.text()
+  expect(body).toContain('<title>SM</title>')
+  expect(body).toContain('fill="#f7f5f2"')
+  expect(body).toContain('fill="#212121"')
+  expect(body).not.toContain('&')
+  expect(body).not.toContain('#e7b15a')
+  expect(body).not.toContain('#c4533a')
+  expect(body).not.toContain('<circle')
+}
+
 export async function expectCountdown(page: Page, dateText: string) {
   const clock = page.getByRole('timer')
   await expect(clock).toBeVisible()
@@ -112,6 +128,7 @@ export async function expectHome(page: Page, options: HomeExpect) {
   }
   await expectGround(page)
   await expectMonogram(page, options.names)
+  await expectFavicon(page)
   await expectMenu(page, 'Inicio')
 
   const frame = await page.evaluate(() => {
