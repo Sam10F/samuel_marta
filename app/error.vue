@@ -1,5 +1,13 @@
 <script setup lang="ts">
-defineProps<{ error: { statusCode?: number; statusMessage?: string } }>()
+const props = defineProps<{ error: { statusCode?: number; statusMessage?: string } }>()
+
+const pageTitle = computed(() =>
+  props.error.statusCode === 404 ? 'No está aquí' : 'Ahora no podemos mostrar la invitación',
+)
+
+useSeoMeta({
+  title: pageTitle,
+})
 </script>
 
 <template>
