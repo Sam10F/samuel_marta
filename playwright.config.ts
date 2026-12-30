@@ -6,10 +6,12 @@ const fixtureEnv = {
   ...process.env,
   CONTENT_FIXTURE: path.resolve('tests/fixtures/ana-luis.json'),
   RSVP_STORE: path.resolve('data/e2e-confirmaciones.jsonl'),
+  SONG_STORE: path.resolve('data/e2e-canciones.json'),
 }
 const notionEnv = { ...process.env }
 delete notionEnv.CONTENT_FIXTURE
 notionEnv.RSVP_STORE = path.resolve('data/e2e-notion-confirmaciones.jsonl')
+notionEnv.SONG_STORE = path.resolve('data/e2e-notion-canciones.json')
 
 export default defineConfig({
   testDir: 'e2e',

@@ -1,10 +1,12 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 import { CACHE_MS, DEFAULT_PAGE_ID, NOTION_VERSION } from '../shared/config'
+import { displayNames, homeLine, scriptNames } from '../shared/names'
 import { splitEventLine } from '../shared/text'
 import type { WeddingDocument } from '../shared/types'
+import { venueViews } from '../shared/venues'
+import { expectHome, expectInfoChrome, expectNoConfirmation, expectNoOverflow } from './layout'
 
-const PUBLIC_SITE = 'https://samuel-marta.vercel.app'
 const MARK = 'QaSamuel'
 const RESTORE_FILE = 'test-results/notion-name-restore.json'
 
@@ -194,55 +196,65 @@ function editedDoc(doc: WeddingDocument, from: string, to: string): WeddingDocum
   }
 }
 
-async function expectInvitation(page: Page, doc: WeddingDocument) {
-  await expect(page.getByRole('heading', { level: 1, name: doc.title })).toBeVisible()
-  for (const line of doc.dateText.split('\n').filter(Boolean)) {
-    await expect(page.getByText(line, { exact: true })).toBeVisible()
-  }
-  for (const line of doc.placeText.split('\n').filter(Boolean)) {
-    await expect(page.getByText(line, { exact: true })).toBeVisible()
-  }
-  await expect(page.getByRole('link', { name: 'Cómo llegar' })).toBeVisible()
+async function expectContactsOffHome(page: Page, doc: WeddingDocument) {
   for (const contact of doc.contacts) {
-    await expect(page.getByText(contact.label, { exact: true }).first()).toBeVisible()
-    if (contact.phones.length) {
-      await expect(page.getByRole('link', { name: `Llamar a ${contact.label}` })).toBeVisible()
-      await expect(page.getByRole('link', { name: `WhatsApp a ${contact.label}` })).toBeVisible()
-    }
-    if (contact.emails.length) {
-      await expect(page.getByRole('link', { name: `Correo a ${contact.label}` })).toBeVisible()
-    }
+    await expect(page.getByRole('link', { name: `Llamar a ${contact.label}` })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: `WhatsApp a ${contact.label}` })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: `Correo a ${contact.label}` })).toHaveCount(0)
   }
 }
 
-async function openInvitation(page: Page, origin: string, doc: WeddingDocument) {
-  for (const width of [390, 1280]) {
+async function openHome(page: Page, doc: WeddingDocument, widths = [390, 1280]) {
+  const line = homeLine(doc.dateText, doc.placeText)
+  for (const width of widths) {
+    await expectHome(page, {
+      width,
+      names: displayNames(doc),
+      title: doc.title,
+      date: line.date,
+      place: line.place,
+      dateText: doc.dateText,
+    })
+    await expectContactsOffHome(page, doc)
+  }
+}
+
+async function openInfo(page: Page, doc: WeddingDocument, widths = [390, 1280]) {
+  const ceremony = venueViews(doc, 'ceremonia')
+  for (const width of widths) {
     await page.setViewportSize({ width, height: 844 })
-    await page.goto(`${origin}/`)
-    await expectInvitation(page, doc)
+    await page.goto('/informacion-util')
+    await expect(page).toHaveTitle(`Ceremonia · ${doc.title}`)
+    await expectInfoChrome(page, 'Ceremonia', width)
+    await expect(page.locator('.info-text p').filter({ hasText: 'Web:' })).toBeVisible()
+    await expect(page.locator('.info-text p').filter({ hasText: 'Fecha:' })).toBeVisible()
+    await expect(page.locator('.info-text p').filter({ hasText: 'Hora:' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Ubicación', level: 2 })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Cómo llegar' })).toHaveCount(
+      ceremony.filter((venue) => venue.location).length,
+    )
+    await expect(page.getByText('Wedding Plaza')).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Contacto', level: 2 })).toBeVisible()
+    for (const contact of doc.contacts) {
+      await expect(page.getByRole('heading', { level: 3, name: contact.label })).toBeVisible()
+      if (contact.phones.length) {
+        await expect(page.getByRole('link', { name: `Llamar a ${contact.label}` })).toBeVisible()
+        await expect(page.getByRole('link', { name: `WhatsApp a ${contact.label}` })).toBeVisible()
+      }
+      if (contact.emails.length) {
+        await expect(page.getByRole('link', { name: `Correo a ${contact.label}` })).toBeVisible()
+      }
+    }
+    await expectNoConfirmation(page)
+    await expectNoOverflow(page)
   }
-}
-
-async function confirm(page: Page) {
-  await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/')
-  await page.getByLabel('Nombre').fill('Prima Clara')
-  await page.getByText('Sí, allí estaré').click()
-  await page.getByLabel('Personas').fill('2')
-  await page.getByLabel('Mensaje').fill('Allí estaremos')
-  await page.getByRole('button', { name: 'Enviar confirmación' }).click()
-  await expect(page.getByRole('heading', { name: 'Gracias' })).toBeVisible()
-  await expect(page.getByText('Prima Clara')).toBeVisible()
-  await expect(page.getByRole('link', { name: /correo/i }).first()).toBeVisible()
-  await expect(page.getByRole('link', { name: /WhatsApp/i }).first()).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Volver a la invitación' })).toBeVisible()
 }
 
 function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
-test('the filled page shows the invitation, accepts a name edit, and confirms', async ({
+test('the filled page shows TimeCircles and follows a given-name edit', async ({
   page,
   request,
 }) => {
@@ -256,23 +268,21 @@ test('the filled page shows the invitation, accepts a name edit, and confirms', 
   }
 
   const local = await readDoc(request)
-  const published = await readDoc(request, PUBLIC_SITE)
   expect(local.dateText).toBe(source.date)
   expect(local.placeText).toBe(source.place)
-  expect(published.title).toBe(local.title)
-  expect(published.dateText).toBe(local.dateText)
-  expect(published.placeText).toBe(local.placeText)
-  expect(published.contacts.map((contact) => contact.label)).toEqual(
-    local.contacts.map((contact) => contact.label),
-  )
   for (const person of source.people) {
     expect(wordIndex(local.title, person.given)).toBeGreaterThanOrEqual(0)
     expect(local.contacts.some((contact) => contact.label === person.full)).toBeTruthy()
   }
+  for (const kind of ['ceremonia', 'banquete', 'hoteles'] as const) {
+    const venue = venueViews(local, kind)[0]
+    expect(venue?.title || '').toBe('')
+    expect(venue?.location || '').toBe('')
+    expect(JSON.stringify(venue)).not.toContain('Wedding Plaza')
+  }
 
-  await openInvitation(page, '', local)
-  await confirm(page)
-  await openInvitation(page, PUBLIC_SITE, published)
+  await openHome(page, local)
+  await openInfo(page, local)
 
   const person = source.people
     .filter((item) => wordIndex(local.title, item.given) >= 0)
@@ -283,7 +293,6 @@ test('the filled page shows the invitation, accepts a name edit, and confirms', 
 
   const nextGiven = MARK
   const nextLocal = editedDoc(local, person.given, nextGiven)
-  const nextPublished = editedDoc(published, person.given, nextGiven)
   expect(nextLocal.title).not.toBe(local.title)
   rememberRestore(person)
   let failure: unknown
@@ -295,28 +304,20 @@ test('the filled page shows the invitation, accepts a name edit, and confirms', 
     expect(updated.title).toBe(nextLocal.title)
     expect(updated.dateText).toBe(local.dateText)
     expect(updated.placeText).toBe(local.placeText)
+    expect(displayNames(updated)).toContain(nextGiven)
+    expect(displayNames(updated)).not.toContain(person.given)
     expect(updated.contacts.map((contact) => contact.label)).toEqual(
       nextLocal.contacts.map((contact) => contact.label),
     )
-    await openInvitation(page, '', updated)
+    await openHome(page, updated, [1280])
     await expect(
-      page.getByRole('heading', { level: 1, name: local.title, exact: true }),
+      page.getByRole('heading', { level: 1, name: scriptNames(displayNames(local)), exact: true }),
     ).toHaveCount(0)
+    await openInfo(page, updated, [1280])
     await expect(page.getByText(person.full, { exact: true })).toHaveCount(0)
     await expect(page.getByRole('link', { name: `Llamar a ${person.full}` })).toHaveCount(0)
     await expect(page.getByRole('link', { name: `WhatsApp a ${person.full}` })).toHaveCount(0)
     await expect(page.getByRole('link', { name: `Correo a ${person.full}` })).toHaveCount(0)
-    const live = await readDoc(request, PUBLIC_SITE)
-    expect(live.title).toBe(nextPublished.title)
-    expect(live.dateText).toBe(published.dateText)
-    expect(live.placeText).toBe(published.placeText)
-    expect(live.contacts.map((contact) => contact.label)).toEqual(
-      nextPublished.contacts.map((contact) => contact.label),
-    )
-    await openInvitation(page, PUBLIC_SITE, live)
-    await expect(
-      page.getByRole('heading', { level: 1, name: published.title, exact: true }),
-    ).toHaveCount(0)
   } catch (error) {
     failure = error
   } finally {
@@ -329,17 +330,14 @@ test('the filled page shows the invitation, accepts a name edit, and confirms', 
         failure = new Error('El nombre de la página no volvió a quedar como estaba.')
       } else {
         const localAgain = await readDoc(request)
-        const publishedAgain = await readDoc(request, PUBLIC_SITE)
         expect(localAgain.title).toBe(local.title)
+        expect(localAgain.dateText).toBe(local.dateText)
+        expect(localAgain.placeText).toBe(local.placeText)
         expect(localAgain.contacts.map((contact) => contact.label)).toEqual(
           local.contacts.map((contact) => contact.label),
         )
-        expect(publishedAgain.title).toBe(published.title)
-        expect(publishedAgain.contacts.map((contact) => contact.label)).toEqual(
-          published.contacts.map((contact) => contact.label),
-        )
-        await openInvitation(page, '', localAgain)
-        await openInvitation(page, PUBLIC_SITE, publishedAgain)
+        await openHome(page, localAgain, [1280])
+        await openInfo(page, localAgain, [1280])
         forgetRestore()
       }
     } catch (error) {
