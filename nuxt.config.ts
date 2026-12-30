@@ -29,7 +29,8 @@ export default defineNuxtConfig({
       link: [
         {
           rel: 'icon',
-          href: `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="#e7b15a"/><circle cx="32" cy="32" r="14" fill="#c4533a"/></svg>')}`,
+          type: 'image/svg+xml',
+          href: '/favicon.svg',
         },
       ],
     },
