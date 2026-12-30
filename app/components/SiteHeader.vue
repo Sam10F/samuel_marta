@@ -8,15 +8,15 @@ const props = defineProps<{
 
 const letters = computed(() => monogramParts(props.names))
 const items = [
-  { key: 'inicio', to: '/', label: 'Inicio' },
-  { key: 'informacion', to: '/informacion-util', label: 'Información útil' },
-  { key: 'musica', to: '/musica', label: 'Música' },
+  { key: 'inicio', hash: '#inicio', label: 'Inicio' },
+  { key: 'informacion', hash: '#informacion-util', label: 'Información útil' },
+  { key: 'musica', hash: '#musica', label: 'Música' },
 ] as const
 </script>
 
 <template>
   <div class="mast">
-    <NuxtLink to="/" class="monogram">
+    <NuxtLink :to="{ hash: '#inicio' }" class="monogram">
       <template v-for="(letter, index) in letters" :key="`${letter}-${index}`">
         <span v-if="index" class="amp">&</span>{{ letter }}
       </template>
@@ -24,7 +24,10 @@ const items = [
     <nav class="menu" aria-label="Secciones">
       <template v-for="(item, index) in items" :key="item.key">
         <span v-if="index" class="sep" aria-hidden="true" />
-        <NuxtLink :to="item.to" :aria-current="item.key === current ? 'page' : undefined">
+        <NuxtLink
+          :to="{ hash: item.hash }"
+          :aria-current="item.key === current ? 'location' : undefined"
+        >
           {{ item.label }}
         </NuxtLink>
       </template>

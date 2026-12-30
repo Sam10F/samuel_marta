@@ -181,7 +181,10 @@ describe('the three pages', () => {
     )
     const home = readFileSync(new URL('../app/pages/index.vue', import.meta.url), 'utf8')
     const info = readFileSync(new URL('../app/components/UsefulInfo.vue', import.meta.url), 'utf8')
-    const music = readFileSync(new URL('../app/pages/musica.vue', import.meta.url), 'utf8')
+    const music = readFileSync(
+      new URL('../app/components/MusicPlaylist.vue', import.meta.url),
+      'utf8',
+    )
     for (const source of [header, home, info, music]) {
       expect(source).not.toMatch(/Confirmar asistencia/)
       expect(source).not.toMatch(/Nuestra historia/)

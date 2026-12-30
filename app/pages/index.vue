@@ -2,6 +2,7 @@
 import { heroPhotos } from '../../shared/hero'
 import { displayNames, homeLine, scriptNames } from '../../shared/names'
 import { mapUrl } from '../../shared/presentation'
+import type { VenueKind } from '../../shared/venues'
 
 const { doc, loadError } = await useWeddingDoc()
 const names = computed(() => (doc.value ? displayNames(doc.value) : []))
@@ -15,6 +16,21 @@ const rotationMs = 7000
 let timer = 0
 let reduceMotion = false
 let motionQuery: MediaQueryList | null = null
+let scrollFrame = 0
+let menuObserver: ResizeObserver | null = null
+
+const sectionOrder = [
+  'inicio',
+  'informacion-util',
+  'ceremonia',
+  'banquete',
+  'hoteles',
+  'musica',
+] as const
+
+const headerCurrent = ref<'inicio' | 'informacion' | 'musica'>('inicio')
+const venueCurrent = ref<VenueKind | null>(null)
+const topbar = ref<HTMLElement | null>(null)
 
 const photoLabel = computed(() => {
   const total = photos.value.length
@@ -52,15 +68,84 @@ function syncMotion() {
   startRotation()
 }
 
+function headerFor(id: string) {
+  if (id === 'musica') return 'musica' as const
+  if (id === 'inicio') return 'inicio' as const
+  return 'informacion' as const
+}
+
+function venueFor(id: string): VenueKind | null {
+  if (id === 'ceremonia' || id === 'banquete' || id === 'hoteles') return id
+  if (id === 'informacion-util') return 'ceremonia'
+  return null
+}
+
+function syncMenuHeight() {
+  const height = topbar.value?.offsetHeight ?? 0
+  if (height > 0) document.documentElement.style.setProperty('--menu-height', `${height}px`)
+}
+
+function syncFromScroll() {
+  syncMenuHeight()
+  const bar = topbar.value?.offsetHeight ?? 0
+  const line = bar + 1
+  let active: string = 'inicio'
+  for (const id of sectionOrder) {
+    const el = document.getElementById(id)
+    if (!el) continue
+    if (el.getBoundingClientRect().top <= line) active = id
+  }
+  const root = document.documentElement
+  const scrolling = root.scrollHeight > window.innerHeight + 2
+  const atBottom = window.scrollY + window.innerHeight >= root.scrollHeight - 2
+  if (scrolling && atBottom) {
+    const mark = window.innerHeight * 0.6
+    for (const id of sectionOrder) {
+      const el = document.getElementById(id)
+      if (!el) continue
+      if (el.getBoundingClientRect().top < mark) active = id
+    }
+  }
+  headerCurrent.value = headerFor(active)
+  venueCurrent.value = venueFor(active)
+}
+
+function onScroll() {
+  if (scrollFrame) return
+  scrollFrame = window.requestAnimationFrame(() => {
+    scrollFrame = 0
+    syncFromScroll()
+  })
+}
+
+function revealHash() {
+  const id = decodeURIComponent(window.location.hash.replace(/^#/, ''))
+  if (!id) return
+  document.getElementById(id)?.scrollIntoView({ block: 'start', behavior: 'auto' })
+}
+
 onMounted(() => {
   motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
   syncMotion()
   motionQuery.addEventListener('change', syncMotion)
+  if (topbar.value) {
+    menuObserver = new ResizeObserver(() => {
+      syncMenuHeight()
+    })
+    menuObserver.observe(topbar.value)
+  }
+  syncMenuHeight()
+  revealHash()
+  syncFromScroll()
+  window.addEventListener('scroll', onScroll, { passive: true })
 })
 
 onBeforeUnmount(() => {
   motionQuery?.removeEventListener('change', syncMotion)
   window.clearInterval(timer)
+  window.removeEventListener('scroll', onScroll)
+  menuObserver?.disconnect()
+  if (scrollFrame) window.cancelAnimationFrame(scrollFrame)
 })
 
 useSeoMeta({
@@ -74,53 +159,57 @@ useSeoMeta({
   <div>
     <a class="skip" href="#contenido">Ir al contenido</a>
     <InvitationMissing v-if="loadError" :message="loadError" />
-    <main v-else-if="doc" id="contenido" class="frame">
-      <section class="hero">
-        <div class="hero-still">
-          <img
-            v-for="(photo, index) in photos"
-            :key="photo.src"
-            :src="photo.src"
-            :alt="index === photoIndex ? photo.alt : ''"
-            :class="{ on: index === photoIndex }"
-          />
+    <div v-else-if="doc" class="frame">
+      <header ref="topbar" class="topbar">
+        <div class="topbar-inner">
+          <SiteHeader :current="headerCurrent" :names="names" />
         </div>
-        <div class="topbar">
-          <div class="topbar-inner">
-            <SiteHeader current="inicio" :names="names" />
+      </header>
+      <main id="contenido">
+        <section id="inicio" class="hero page-section" aria-labelledby="inicio-title">
+          <div class="hero-still">
+            <img
+              v-for="(photo, index) in photos"
+              :key="photo.src"
+              :src="photo.src"
+              :alt="index === photoIndex ? photo.alt : ''"
+              :class="{ on: index === photoIndex }"
+            />
           </div>
-        </div>
-        <p v-if="photos.length > 1" class="sr-only" aria-live="polite" aria-atomic="true">
-          {{ photoLabel }}
-        </p>
-        <div v-if="photos.length > 1" class="hero-controls">
-          <button class="hero-nav" type="button" aria-label="Foto anterior" @click="showPrevious">
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path d="M14.5 5.5 8 12l6.5 6.5" />
-            </svg>
-          </button>
-          <button class="hero-nav" type="button" aria-label="Foto siguiente" @click="showNext">
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path d="M9.5 5.5 16 12l-6.5 6.5" />
-            </svg>
-          </button>
-        </div>
-        <div class="hero-copy">
-          <div class="hero-panel">
-            <h1>{{ script }}</h1>
-            <p v-if="line.date || line.place" class="when">
-              <LineOrnament />
-              <span v-if="line.date" class="when-date">{{ line.date }}</span>
-              <span v-if="line.date && line.place" class="when-dot">·</span>
-              <a v-if="line.place" class="when-place" :href="mapUrl(line.place)">{{
-                line.place
-              }}</a>
-              <LineOrnament />
-            </p>
-            <CountdownClock v-if="doc.dateText" :date-text="doc.dateText" />
+          <p v-if="photos.length > 1" class="sr-only" aria-live="polite" aria-atomic="true">
+            {{ photoLabel }}
+          </p>
+          <div v-if="photos.length > 1" class="hero-controls">
+            <button class="hero-nav" type="button" aria-label="Foto anterior" @click="showPrevious">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M14.5 5.5 8 12l6.5 6.5" />
+              </svg>
+            </button>
+            <button class="hero-nav" type="button" aria-label="Foto siguiente" @click="showNext">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M9.5 5.5 16 12l-6.5 6.5" />
+              </svg>
+            </button>
           </div>
-        </div>
-      </section>
-    </main>
+          <div class="hero-copy">
+            <div class="hero-panel">
+              <h1 id="inicio-title">{{ script }}</h1>
+              <p v-if="line.date || line.place" class="when">
+                <LineOrnament />
+                <span v-if="line.date" class="when-date">{{ line.date }}</span>
+                <span v-if="line.date && line.place" class="when-dot">·</span>
+                <a v-if="line.place" class="when-place" :href="mapUrl(line.place)">{{
+                  line.place
+                }}</a>
+                <LineOrnament />
+              </p>
+              <CountdownClock v-if="doc.dateText" :date-text="doc.dateText" />
+            </div>
+          </div>
+        </section>
+        <UsefulInfo :doc="doc" :active-venue="venueCurrent" />
+        <MusicPlaylist />
+      </main>
+    </div>
   </div>
 </template>

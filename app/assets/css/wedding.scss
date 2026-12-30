@@ -9,6 +9,7 @@
   --dot: #9d9c9a;
   --current: #8b5c44;
   --current-dark: #7a503b;
+  --menu-height: 7.75rem;
   --danger: #7f1d1d;
   --side: #f2f2f2;
   --info: #20b0de;
@@ -57,7 +58,7 @@ iframe {
   position: absolute;
   left: 1rem;
   top: -4rem;
-  z-index: 20;
+  z-index: 40;
   background: var(--ink-strong);
   color: white;
   padding: 0.75rem 1rem;
@@ -144,7 +145,8 @@ iframe {
   text-transform: uppercase;
 }
 
-.menu a[aria-current='page'] {
+.menu a[aria-current='page'],
+.menu a[aria-current='location'] {
   color: var(--current);
   font-weight: 700;
   text-decoration: underline;
@@ -152,7 +154,7 @@ iframe {
   text-underline-offset: 0.2em;
 }
 
-.menu a:hover:not([aria-current='page']) {
+.menu a:hover:not([aria-current='page']):not([aria-current='location']) {
   text-decoration: underline;
 }
 
@@ -238,12 +240,19 @@ iframe {
 }
 
 .topbar {
-  position: absolute;
-  z-index: 2;
+  position: fixed;
+  z-index: 30;
   top: 0;
   right: 0;
   left: 0;
-  background: var(--veil);
+  width: min(1600px, 100%);
+  margin-inline: auto;
+  background: var(--band);
+}
+
+.page-section {
+  display: flow-root;
+  scroll-margin-top: var(--menu-height);
 }
 
 .topbar-inner,
@@ -380,9 +389,18 @@ iframe {
   background: var(--side);
 }
 
+@media (min-width: 801px) {
+  .side {
+    position: sticky;
+    top: calc(var(--menu-height) + 1rem);
+    align-self: start;
+  }
+}
+
 .side a {
   position: relative;
   display: block;
+  min-height: 1.5rem;
   margin-top: 1px;
   padding: 0.7rem 8% 0.7rem 13%;
   background: var(--side);
@@ -404,12 +422,14 @@ iframe {
 }
 
 .side a:hover,
-.side a[aria-current='page'] {
+.side a[aria-current='page'],
+.side a[aria-current='location'] {
   background: var(--info);
   color: var(--ink-strong);
 }
 
-.side a[aria-current='page'] {
+.side a[aria-current='page'],
+.side a[aria-current='location'] {
   font-weight: 700;
   text-decoration: underline;
   text-decoration-thickness: 2px;
@@ -417,7 +437,8 @@ iframe {
 }
 
 .side a:hover .mark,
-.side a[aria-current='page'] .mark {
+.side a[aria-current='page'] .mark,
+.side a[aria-current='location'] .mark {
   background: var(--ink-strong);
 }
 
@@ -521,6 +542,7 @@ button.action.bg-primary:hover {
 
 .music {
   width: min(1200px, calc(100% - 6%));
+  min-height: calc(100svh - var(--menu-height));
   margin: 0 auto;
   padding-bottom: 6rem;
 }
@@ -536,7 +558,7 @@ button.action.bg-primary:hover {
   text-align: center;
 }
 
-.music-title h1 {
+.music-title h2 {
   margin: 0;
   color: var(--muted);
   font-family: var(--serif);
@@ -706,8 +728,8 @@ button.action.bg-primary:hover {
     top: 32%;
   }
 
-  .topbar {
-    background: rgba(247, 245, 242, 0.94);
+  :root {
+    --menu-height: 7.25rem;
   }
 
   .mast {
