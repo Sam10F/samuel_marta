@@ -1,24 +1,51 @@
 import path from 'node:path'
 import { defineConfig, devices } from '@playwright/test'
 
+const chrome = { ...devices['Desktop Chrome'], channel: 'chrome' as const }
+const fixtureEnv = {
+  ...process.env,
+  CONTENT_FIXTURE: path.resolve('tests/fixtures/ana-luis.json'),
+  RSVP_STORE: path.resolve('data/e2e-confirmaciones.jsonl'),
+}
+const notionEnv = { ...process.env }
+delete notionEnv.CONTENT_FIXTURE
+notionEnv.RSVP_STORE = path.resolve('data/e2e-notion-confirmaciones.jsonl')
+
 export default defineConfig({
   testDir: 'e2e',
   timeout: 60_000,
   expect: { timeout: 15_000 },
   use: {
-    baseURL: 'http://127.0.0.1:4173',
     channel: 'chrome',
     trace: 'retain-on-failure',
   },
-  webServer: {
-    command: 'pnpm exec nuxt preview --host 127.0.0.1 --port 4173',
-    url: 'http://127.0.0.1:4173',
-    reuseExistingServer: false,
-    timeout: 30_000,
-    env: {
-      CONTENT_FIXTURE: path.resolve('tests/fixtures/ana-luis.json'),
-      RSVP_STORE: path.resolve('data/e2e-confirmaciones.jsonl'),
+  webServer: [
+    {
+      command: 'pnpm exec nuxt preview --host 127.0.0.1 --port 4173',
+      url: 'http://127.0.0.1:4173',
+      reuseExistingServer: false,
+      timeout: 60_000,
+      env: fixtureEnv,
     },
-  },
-  projects: [{ name: 'chrome', use: { ...devices['Desktop Chrome'], channel: 'chrome' } }],
+    {
+      command: 'pnpm exec nuxt preview --host 127.0.0.1 --port 4174',
+      url: 'http://127.0.0.1:4174',
+      reuseExistingServer: false,
+      timeout: 60_000,
+      env: notionEnv,
+    },
+  ],
+  projects: [
+    {
+      name: 'chrome',
+      testIgnore: '**/filled-page.spec.ts',
+      use: { ...chrome, baseURL: 'http://127.0.0.1:4173' },
+    },
+    {
+      name: 'filled-page',
+      testMatch: '**/filled-page.spec.ts',
+      timeout: 240_000,
+      use: { ...chrome, baseURL: 'http://127.0.0.1:4174' },
+    },
+  ],
 })
