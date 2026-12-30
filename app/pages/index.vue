@@ -1,107 +1,85 @@
 <script setup lang="ts">
-import {
-  confirmationUsesForm,
-  mapUrl,
-  orphanConfirmation,
-  orphanContacts,
-  visibleSections,
-} from '../../shared/presentation'
-import type { WeddingDocument } from '../../shared/types'
+import { heroPhotos } from '../../shared/hero'
+import { displayNames, homeLine, scriptNames } from '../../shared/names'
+import { mapUrl } from '../../shared/presentation'
 
-const store = useWeddingStore()
-const { data, error } = await useAsyncData('wedding', () => $fetch<WeddingDocument>('/api/wedding'))
-if (data.value) store.doc = data.value
-if (error.value)
-  store.loadError = 'Ahora no podemos mostrar la invitación. Prueba de nuevo en unos minutos.'
+const { doc, loadError } = await useWeddingDoc()
+const names = computed(() => (doc.value ? displayNames(doc.value) : []))
+const script = computed(() => scriptNames(names.value))
+const line = computed(() =>
+  doc.value ? homeLine(doc.value.dateText, doc.value.placeText) : { date: '', place: '' },
+)
+const photos = computed(() => heroPhotos(doc.value))
+const photoIndex = ref(0)
+let timer = 0
 
-const doc = computed(() => store.doc)
-const sections = computed(() => (doc.value ? visibleSections(doc.value) : []))
-const showOrphanContacts = computed(() => (doc.value ? orphanContacts(doc.value) : false))
-const showOrphanConfirmation = computed(() => (doc.value ? orphanConfirmation(doc.value) : false))
+const photoLabel = computed(() => {
+  const total = photos.value.length
+  const current = photoIndex.value + 1
+  return `Foto ${current} de ${total}. Ver la siguiente.`
+})
+
+function nextPhoto() {
+  if (photos.value.length < 2) return
+  photoIndex.value = (photoIndex.value + 1) % photos.value.length
+}
+
+onMounted(() => {
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (reduce || photos.value.length < 2) return
+  timer = window.setInterval(nextPhoto, 7000)
+})
+
+onBeforeUnmount(() => window.clearInterval(timer))
 
 useSeoMeta({
   title: () => doc.value?.title || 'Boda',
   description: () =>
-    [doc.value?.dateText, doc.value?.placeText].filter(Boolean).join(' · ') || 'Invitación',
+    [line.value.date, line.value.place].filter(Boolean).join(' · ') || 'Invitación',
 })
-
-function lines(value: string) {
-  return value.split('\n').filter(Boolean)
-}
 </script>
 
 <template>
   <div>
     <a class="skip" href="#contenido">Ir al contenido</a>
-    <main v-if="store.loadError" id="contenido" class="wrap missing">
-      <section>
-        <h1>Ahora no podemos mostrar la invitación</h1>
-        <p>{{ store.loadError }}</p>
+    <InvitationMissing v-if="loadError" :message="loadError" />
+    <main v-else-if="doc" id="contenido" class="frame">
+      <section class="hero">
+        <button
+          v-if="photos.length > 1"
+          class="hero-hit"
+          type="button"
+          :aria-label="photoLabel"
+          @click="nextPhoto"
+        >
+          <img
+            v-for="(photo, index) in photos"
+            :key="photo.src"
+            :src="photo.src"
+            :alt="index === photoIndex ? photo.alt : ''"
+            :class="{ on: index === photoIndex }"
+          />
+        </button>
+        <div v-else class="hero-still">
+          <img v-if="photos[0]" :src="photos[0].src" :alt="photos[0].alt" />
+        </div>
+        <div class="topbar">
+          <div class="topbar-inner">
+            <SiteHeader current="inicio" :names="names" />
+          </div>
+        </div>
+        <div class="hero-copy">
+          <h1>{{ script }}</h1>
+          <p v-if="line.date || line.place" class="when">
+            <LineOrnament />
+            <span v-if="line.date" class="when-date">{{ line.date }}</span>
+            <span v-if="line.date && line.place" class="when-dot">·</span>
+            <a v-if="line.place" class="when-place" :href="mapUrl(line.place)">{{ line.place }}</a>
+            <LineOrnament />
+          </p>
+          <CountdownClock v-if="doc.dateText" :date-text="doc.dateText" />
+        </div>
       </section>
     </main>
-    <template v-else-if="doc">
-      <img v-if="doc.coverUrl" class="cover" :src="doc.coverUrl" alt="" />
-      <header class="hero wrap">
-        <div class="sun" aria-hidden="true" />
-        <h1>{{ doc.title || 'Boda' }}</h1>
-        <p v-if="doc.dateText" class="when">
-          <template v-for="(line, index) in lines(doc.dateText)" :key="line">
-            <br v-if="index" />
-            {{ line }}
-          </template>
-        </p>
-        <p v-if="doc.placeText" class="where">
-          <template v-for="(line, index) in lines(doc.placeText)" :key="line">
-            <br v-if="index" />
-            {{ line }}
-          </template>
-        </p>
-        <div v-if="doc.placeText" class="actions">
-          <UButton :to="mapUrl(doc.placeText)" color="neutral" variant="outline" class="action">
-            Cómo llegar
-          </UButton>
-        </div>
-      </header>
-      <nav v-if="sections.length > 1" class="nav wrap" aria-label="Secciones">
-        <UButton
-          v-for="section in sections"
-          :key="section.id"
-          :to="`#${section.id}`"
-          color="neutral"
-          variant="outline"
-          class="action"
-        >
-          {{ section.heading || 'Inicio' }}
-        </UButton>
-      </nav>
-      <main id="contenido" class="wrap">
-        <div v-if="doc.introHtml" class="panel rich" v-html="doc.introHtml" />
-        <section v-for="section in sections" :id="section.id" :key="section.id">
-          <h2 v-if="section.heading">{{ section.heading }}</h2>
-          <div v-if="section.html" class="rich" v-html="section.html" />
-          <ContactActions
-            v-if="section.role === 'contact'"
-            :contacts="section.contacts.length ? section.contacts : doc.contacts"
-          />
-          <template v-if="section.role === 'confirmation'">
-            <div v-if="!confirmationUsesForm(section) && section.links[0]" class="actions">
-              <UButton :to="section.links[0]" color="primary" class="action"
-                >Confirmar asistencia</UButton
-              >
-            </div>
-            <ContactActions v-if="!confirmationUsesForm(section)" :contacts="section.contacts" />
-            <RsvpForm v-if="confirmationUsesForm(section)" />
-          </template>
-        </section>
-        <section v-if="showOrphanContacts" id="contacto">
-          <h2>Contacto</h2>
-          <ContactActions :contacts="doc.contacts" />
-        </section>
-        <section v-if="showOrphanConfirmation" id="confirmar">
-          <h2>Confirmar asistencia</h2>
-          <RsvpForm />
-        </section>
-      </main>
-    </template>
   </div>
 </template>

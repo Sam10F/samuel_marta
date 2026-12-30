@@ -185,6 +185,15 @@ importers:
 
   .:
     dependencies:
+      '@fontsource/great-vibes':
+        specifier: ^6.0.2
+        version: 6.0.2
+      '@fontsource/lato':
+        specifier: ^6.0.1
+        version: 6.0.1
+      '@fontsource/playfair-display':
+        specifier: ^6.0.1
+        version: 6.0.1
       '@nuxt/ui':
         specifier: ^4.13.3
         version: 4.13.3(a3c7b1dd53be3efa8223ff3d024bdf5d)
@@ -655,6 +664,15 @@ packages:
     resolution: {integrity: sha512-M/rz+q5wlYp4F/lb7fb6Z+BdHu8A7NDOU6EBX+JZx62VlvQkYs2l3kCM/AyyNd1pu8BEwWMgTfwC6K78FmTJGw==}
     peerDependencies:
       vue: '>=3.3.0'
+
+  '@fontsource/great-vibes@6.0.2':
+    resolution: {integrity: sha512-XDjN4yjXVnkIwioaoGd1a5wEO8Rz/Gm7pZ9tqWlprraQowo5iPAhEiWViMxdGBCxFHuedCk/ImsRVBUDeW3SoA==}
+
+  '@fontsource/lato@6.0.1':
+    resolution: {integrity: sha512-fGQdJxvqv0mr+p/qPkOH2NymW3qmUyYygzdGlM4MZzvLJlE/bfpthKGgh0dzdZJ6ZOb5wfRbYaZxAE+SvwEImA==}
+
+  '@fontsource/playfair-display@6.0.1':
+    resolution: {integrity: sha512-b9NukeclWtjI3IFRP2PzdzPEcoDRDZ89rGXztc+Pk9CzZ1xiHt0O3rrs2kYUolBdo6Bk5xPMt0inNowTOUeXIQ==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -5509,6 +5527,12 @@ snapshots:
       '@floating-ui/dom': 1.8.1
       '@floating-ui/utils': 0.2.13
       vue: 3.5.48(typescript@5.9.3)
+
+  '@fontsource/great-vibes@6.0.2': {}
+
+  '@fontsource/lato@6.0.1': {}
+
+  '@fontsource/playfair-display@6.0.1': {}
 
   '@humanfs/core@0.19.2':
     dependencies:

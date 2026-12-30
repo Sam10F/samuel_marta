@@ -240,6 +240,7 @@ export function documentFromNotion({
   return {
     // Names on the page come from Prometidos, so one edit updates the heading and the contacts.
     title: givenNames.length ? joinSpanish(givenNames) : pageTitle,
+    givenNames,
     coverUrl: safeUrl(coverUrl),
     dateText,
     placeText,

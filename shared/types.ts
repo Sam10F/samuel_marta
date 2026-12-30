@@ -76,6 +76,7 @@ export interface Section {
 
 export interface WeddingDocument {
   title: string
+  givenNames: string[]
   coverUrl: string | null
   dateText: string
   placeText: string
