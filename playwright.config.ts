@@ -8,6 +8,12 @@ const fixtureEnv = {
   RSVP_STORE: path.resolve('data/e2e-confirmaciones.jsonl'),
   SONG_STORE: path.resolve('data/e2e-canciones.json'),
 }
+const heroEnv = {
+  ...process.env,
+  CONTENT_FIXTURE: path.resolve('tests/fixtures/ana-luis-photos.json'),
+  RSVP_STORE: path.resolve('data/e2e-hero-confirmaciones.jsonl'),
+  SONG_STORE: path.resolve('data/e2e-hero-canciones.json'),
+}
 const notionEnv = { ...process.env }
 delete notionEnv.CONTENT_FIXTURE
 notionEnv.RSVP_STORE = path.resolve('data/e2e-notion-confirmaciones.jsonl')
@@ -36,12 +42,24 @@ export default defineConfig({
       timeout: 60_000,
       env: notionEnv,
     },
+    {
+      command: 'pnpm exec nuxt preview --host 127.0.0.1 --port 4175',
+      url: 'http://127.0.0.1:4175',
+      reuseExistingServer: false,
+      timeout: 60_000,
+      env: heroEnv,
+    },
   ],
   projects: [
     {
       name: 'chrome',
-      testIgnore: '**/filled-page.spec.ts',
+      testIgnore: ['**/filled-page.spec.ts', '**/hero-controls.spec.ts'],
       use: { ...chrome, baseURL: 'http://127.0.0.1:4173' },
+    },
+    {
+      name: 'hero-controls',
+      testMatch: '**/hero-controls.spec.ts',
+      use: { ...chrome, baseURL: 'http://127.0.0.1:4175' },
     },
     {
       name: 'filled-page',
