@@ -29,6 +29,7 @@
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@nuxt/eslint": "^1.17.0",
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
