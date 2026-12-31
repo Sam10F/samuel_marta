@@ -777,12 +777,26 @@ button.action.bg-primary:hover {
     grid-column: 1 / -1;
   }
 
+  .clock {
+    flex-wrap: nowrap;
+    margin-top: 0.65rem;
+  }
+
+  .clock-item {
+    container-type: inline-size;
+  }
+
   .clock-num {
-    font-size: 1.25rem;
+    width: min(2.75rem, 100%);
+    font-size: clamp(0.85rem, 4.8vw, 1.15rem);
   }
 
   .clock-label {
-    font-size: 0.875rem;
+    margin-top: 0.3rem;
+    font-size: min(0.875rem, 20cqw);
+    letter-spacing: 0.06em;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
   }
 }
 
