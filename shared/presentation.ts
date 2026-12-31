@@ -1,6 +1,19 @@
 import { contactPhrase, safeUrl, whatsAppNumber } from './text'
 import type { Contact, Rsvp, Section, ThanksAction, WeddingDocument } from './types'
 
+/** Title and lead for the Música section. Missing parts stay empty. */
+export function musicCopy(doc: WeddingDocument | null | undefined) {
+  const section = doc?.sections.find((item) => item.heading === 'Música')
+  const paragraphs = section?.paragraphs ?? []
+  const title = (paragraphs[0] ?? '').trim()
+  const description = paragraphs
+    .slice(1)
+    .map((paragraph) => paragraph.trim())
+    .filter(Boolean)
+    .join(' ')
+  return { title, description }
+}
+
 export function visibleSections(doc: WeddingDocument) {
   return doc.sections.filter((section) => {
     if (section.role === 'date' || section.role === 'place' || section.role === 'event')

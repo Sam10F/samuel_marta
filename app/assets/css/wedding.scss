@@ -622,14 +622,19 @@ button.action.bg-primary:hover {
 }
 
 .music {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
   width: min(1200px, calc(100% - 6%));
+  height: calc(100svh - var(--menu-height));
   min-height: calc(100svh - var(--menu-height));
   margin: 0 auto;
-  padding-bottom: 6rem;
+  padding-bottom: 0;
 }
 
 .music-title {
   display: flex;
+  flex: 0 0 auto;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
@@ -655,12 +660,13 @@ button.action.bg-primary:hover {
 }
 
 .music-lead {
+  flex: 0 0 auto;
   margin: 1.8rem auto 0;
   font-size: 1.125rem;
 }
 
 .music-form {
-  margin-top: 1.6rem;
+  margin-top: 0;
 }
 
 .music-form input {
@@ -689,11 +695,16 @@ button.action.bg-primary:hover {
   border-color: var(--danger);
 }
 
-.add-song {
-  display: block;
-  width: min(400px, 100%);
-  margin: 1.6rem auto 0;
-  padding: 1.15rem 1rem;
+.add-song,
+.add-song-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  margin-top: 1.6rem;
+  padding: 0.75rem 1rem;
   border: 0;
   border-radius: 6px;
   background: var(--current);
@@ -702,11 +713,32 @@ button.action.bg-primary:hover {
   font-size: 1.25rem;
   font-style: italic;
   font-weight: 700;
+  line-height: 1.2;
   cursor: pointer;
 }
 
-.add-song:hover {
+.add-song {
+  flex: 0 0 auto;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+}
+
+.add-song-submit {
+  width: 100%;
+}
+
+.add-song:hover,
+.add-song-submit:hover {
   background: var(--current-dark);
+}
+
+.add-song:focus-visible,
+.add-song-submit:focus-visible,
+.song-scroll:focus-visible {
+  outline: 3px solid var(--ink-strong);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #fff;
 }
 
 .music-error,
@@ -746,13 +778,22 @@ button.action.bg-primary:hover {
 }
 
 .music-so-far {
+  flex: 0 0 auto;
   margin-top: 4rem;
   font-size: 1.125rem;
   text-align: left;
 }
 
+.song-scroll {
+  flex: 0 0 70%;
+  min-height: 0;
+  margin-top: 1rem;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
 .songs {
-  margin: 1rem 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }

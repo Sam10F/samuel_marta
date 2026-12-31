@@ -1,7 +1,11 @@
 <script setup lang="ts">
+import { musicCopy } from '../../shared/presentation'
 import type { Song } from '../../shared/songs'
 
 const playlist = usePlaylistStore()
+const { doc } = await useWeddingDoc()
+const copy = computed(() => musicCopy(doc.value))
+const songOpen = ref(false)
 const artista = ref('')
 const cancion = ref('')
 const artistaError = ref('')
@@ -22,6 +26,16 @@ function describedBy(fieldError: string, fieldId: string) {
 
 const artistaDescribedBy = computed(() => describedBy(artistaError.value, 'artista-error'))
 const cancionDescribedBy = computed(() => describedBy(cancionError.value, 'cancion-error'))
+
+async function focusDialog() {
+  await nextTick()
+  const field = document.getElementById('artista')
+  if (field) {
+    field.focus()
+    return
+  }
+  document.querySelector<HTMLElement>('[role="dialog"]')?.focus()
+}
 
 async function focusInvalid() {
   await nextTick()
@@ -47,6 +61,10 @@ async function onSubmit() {
   }
   artista.value = ''
   cancion.value = ''
+  artistaError.value = ''
+  cancionError.value = ''
+  submitError.value = ''
+  songOpen.value = false
 }
 
 async function onVote(id: string) {
@@ -65,78 +83,98 @@ function voteLabel(count: number) {
   <section id="musica" class="music page-section" aria-labelledby="musica-title">
     <div class="music-title">
       <LineOrnament />
-      <h2 id="musica-title">Hagamos juntos la playlist perfecta!!!</h2>
+      <h2 id="musica-title">{{ copy.title }}</h2>
       <LineOrnament />
     </div>
-    <p class="music-lead">
-      Queremos que nuestra boda sea la mejor fiesta posible para todos. Por eso os invitamos a que
-      propongáis canciones que os gustaría escuchar y al mismo tiempo votéis las canciones ya
-      propuestas.
-    </p>
-    <form class="music-form" novalidate @submit.prevent="onSubmit">
-      <label for="artista">
-        <span class="sr-only">Artista</span>
-        <input
-          id="artista"
-          v-model="artista"
-          name="artista"
-          placeholder="Artista"
-          maxlength="120"
-          required
-          :aria-invalid="artistaError || submitError ? 'true' : undefined"
-          :aria-describedby="artistaDescribedBy || undefined"
-        />
-      </label>
-      <p v-if="artistaError" id="artista-error" class="field-error" role="alert">
-        {{ artistaError }}
-      </p>
-      <label for="cancion">
-        <span class="sr-only">Canción</span>
-        <input
-          id="cancion"
-          v-model="cancion"
-          name="cancion"
-          placeholder="Canción"
-          maxlength="160"
-          required
-          :aria-invalid="cancionError || submitError ? 'true' : undefined"
-          :aria-describedby="cancionDescribedBy || undefined"
-        />
-      </label>
-      <p v-if="cancionError" id="cancion-error" class="field-error" role="alert">
-        {{ cancionError }}
-      </p>
-      <UButton type="submit" color="neutral" class="add-song" :disabled="playlist.sending">
-        Añadir canción
-      </UButton>
-      <p v-if="submitError" id="musica-error" class="music-error" role="alert">
-        {{ submitError }}
-      </p>
-    </form>
-    <p v-if="loadErrorMessage" class="music-error" role="alert">{{ loadErrorMessage }}</p>
-    <p class="music-so-far">Esta es la lista de canciones hasta el momento:</p>
-    <p v-if="!playlist.songs.length" class="music-empty">Todavía no hay canciones.</p>
-    <ol class="songs">
-      <li v-for="song in playlist.songs" :key="song.id" class="song">
-        <span class="song-artist">{{ song.artista }}</span>
-        <span class="song-title">{{ song.cancion }}</span>
-        <span class="song-votes">{{ song.votos }}</span>
-        <span class="song-votes-label">{{ voteLabel(song.votos) }}</span>
+    <p v-if="copy.description" class="music-lead">{{ copy.description }}</p>
+    <UModal v-model:open="songOpen" title="Añadir canción" scrollable @after:enter="focusDialog">
+      <UButton type="button" color="neutral" class="add-song">Añadir canción</UButton>
+      <template #close="{ ui }">
         <UButton
-          class="vote"
           color="neutral"
-          :aria-label="`Sumar un voto a ${song.cancion} de ${song.artista}`"
-          :aria-invalid="voteErrorFor === song.id ? 'true' : undefined"
-          :aria-describedby="voteErrorFor === song.id ? 'voto-error' : undefined"
-          :disabled="playlist.voting === song.id"
-          @click="onVote(song.id)"
-        >
-          +
-        </UButton>
-      </li>
-    </ol>
-    <p v-if="voteErrorFor && playlist.error" id="voto-error" class="music-error" role="alert">
-      {{ playlist.error }}
+          variant="ghost"
+          icon="i-lucide-x"
+          aria-label="Cerrar"
+          data-slot="close"
+          :class="ui.close({ class: 'min-h-6 min-w-6' })"
+        />
+      </template>
+      <template #body>
+        <form class="music-form" novalidate @submit.prevent="onSubmit">
+          <label for="artista">
+            <span class="sr-only">Artista</span>
+            <input
+              id="artista"
+              v-model="artista"
+              name="artista"
+              placeholder="Artista"
+              maxlength="120"
+              required
+              :aria-invalid="artistaError || submitError ? 'true' : undefined"
+              :aria-describedby="artistaDescribedBy || undefined"
+            />
+          </label>
+          <p v-if="artistaError" id="artista-error" class="field-error" role="alert">
+            {{ artistaError }}
+          </p>
+          <label for="cancion">
+            <span class="sr-only">Canción</span>
+            <input
+              id="cancion"
+              v-model="cancion"
+              name="cancion"
+              placeholder="Canción"
+              maxlength="160"
+              required
+              :aria-invalid="cancionError || submitError ? 'true' : undefined"
+              :aria-describedby="cancionDescribedBy || undefined"
+            />
+          </label>
+          <p v-if="cancionError" id="cancion-error" class="field-error" role="alert">
+            {{ cancionError }}
+          </p>
+          <UButton
+            type="submit"
+            color="neutral"
+            class="add-song-submit"
+            :disabled="playlist.sending"
+          >
+            Añadir canción
+          </UButton>
+          <p v-if="submitError" id="musica-error" class="music-error" role="alert">
+            {{ submitError }}
+          </p>
+        </form>
+      </template>
+    </UModal>
+    <p v-if="loadErrorMessage" class="music-error" role="alert">{{ loadErrorMessage }}</p>
+    <p id="musica-list-label" class="music-so-far">
+      Esta es la lista de canciones hasta el momento:
     </p>
+    <div class="song-scroll" role="region" tabindex="0" aria-labelledby="musica-list-label">
+      <p v-if="!playlist.songs.length" class="music-empty">Todavía no hay canciones.</p>
+      <ol class="songs">
+        <li v-for="song in playlist.songs" :key="song.id" class="song">
+          <span class="song-artist">{{ song.artista }}</span>
+          <span class="song-title">{{ song.cancion }}</span>
+          <span class="song-votes">{{ song.votos }}</span>
+          <span class="song-votes-label">{{ voteLabel(song.votos) }}</span>
+          <UButton
+            class="vote"
+            color="neutral"
+            :aria-label="`Sumar un voto a ${song.cancion} de ${song.artista}`"
+            :aria-invalid="voteErrorFor === song.id ? 'true' : undefined"
+            :aria-describedby="voteErrorFor === song.id ? 'voto-error' : undefined"
+            :disabled="playlist.voting === song.id"
+            @click="onVote(song.id)"
+          >
+            +
+          </UButton>
+        </li>
+      </ol>
+      <p v-if="voteErrorFor && playlist.error" id="voto-error" class="music-error" role="alert">
+        {{ playlist.error }}
+      </p>
+    </div>
   </section>
 </template>

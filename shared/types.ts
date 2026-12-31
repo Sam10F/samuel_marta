@@ -68,6 +68,8 @@ export interface Section {
   role: SectionRole
   html: string
   plain: string
+  /** Plain text of each top-level paragraph, in page order. Empty paragraphs stay. */
+  paragraphs: string[]
   contacts: Contact[]
   links: string[]
   images: SectionImage[]

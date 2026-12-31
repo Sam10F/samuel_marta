@@ -10,6 +10,7 @@ import { loadWeddingFromNotion } from '../shared/notion'
 import {
   actionLinks,
   confirmationUsesForm,
+  musicCopy,
   thanksActions,
   visibleSections,
 } from '../shared/presentation'
@@ -18,6 +19,13 @@ import { appendRsvp, parseRsvp } from '../server/utils/rsvp'
 
 const fixture = JSON.parse(
   readFileSync(new URL('./fixtures/ana-luis.json', import.meta.url), 'utf8'),
+) as {
+  title: string
+  blocks: NotionBlock[]
+}
+
+const photosFixture = JSON.parse(
+  readFileSync(new URL('./fixtures/ana-luis-photos.json', import.meta.url), 'utf8'),
 ) as {
   title: string
   blocks: NotionBlock[]
@@ -83,6 +91,58 @@ describe('the Notion page becomes the invitation', () => {
     assert.equal(visible.includes('Fotos'), false)
     const confirmation = doc.sections.find((section) => section.role === 'confirmation')
     assert.equal(confirmationUsesForm(confirmation!), true)
+  })
+
+  it('reads the Música title and description from the page paragraphs', () => {
+    assert.deepEqual(musicCopy(documentFromNotion(fixture)), {
+      title: 'La playlist',
+      description: 'Proponed una canción y votad las que os gusten.',
+    })
+    assert.deepEqual(musicCopy(documentFromNotion(photosFixture)), {
+      title: 'La playlist',
+      description: 'Proponed una canción y votad las que os gusten.',
+    })
+
+    const heading = (text: string) => ({
+      type: 'heading_2',
+      heading_2: { rich_text: [{ plain_text: text }] },
+    })
+    const paragraph = (text: string) => ({
+      type: 'paragraph',
+      paragraph: { rich_text: [{ plain_text: text }] },
+    })
+    const from = (blocks: NotionBlock[]) =>
+      musicCopy(documentFromNotion({ title: 'Ana y Luis', blocks }))
+
+    assert.deepEqual(from([]), { title: '', description: '' })
+    assert.deepEqual(from([heading('Música')]), { title: '', description: '' })
+    assert.deepEqual(from([heading('Música'), paragraph('Solo el título')]), {
+      title: 'Solo el título',
+      description: '',
+    })
+    assert.deepEqual(from([heading('Música'), paragraph(''), paragraph('Solo la descripción')]), {
+      title: '',
+      description: 'Solo la descripción',
+    })
+    assert.deepEqual(
+      from([
+        heading('Música'),
+        {
+          type: 'bulleted_list_item',
+          bulleted_list_item: { rich_text: [{ plain_text: 'No soy el título' }] },
+        },
+        paragraph('La playlist'),
+        paragraph('Primera frase.'),
+        paragraph('Segunda frase.'),
+        {
+          type: 'child_database',
+          child_database: { title: 'Canciones' },
+          database: { rows: [] },
+        },
+      ]),
+      { title: 'La playlist', description: 'Primera frase. Segunda frase.' },
+    )
+    assert.equal(JSON.stringify(from([heading('Música')])).includes('Hagamos juntos'), false)
   })
 
   it('uses the couple confirmation link instead of the generated form', () => {

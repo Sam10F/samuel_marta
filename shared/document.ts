@@ -123,9 +123,16 @@ function groupLists(htmlParts: string[]) {
   return output.join('')
 }
 
+function paragraphTexts(blocks: NotionBlock[]) {
+  return blocks
+    .filter((block) => block.type === 'paragraph')
+    .map((block) => plainFromRichText(rich(block)).trim())
+}
+
 function sectionFromHeading(heading: string, blocks: NotionBlock[]): Section {
   const pieces = blocks.map(blockHtml)
   const html = groupLists(pieces)
+  const paragraphs = paragraphTexts(blocks)
   const plain = blocks
     .map((block) => {
       const data = blockData(block)
@@ -150,6 +157,7 @@ function sectionFromHeading(heading: string, blocks: NotionBlock[]): Section {
     role: sectionRole(heading),
     html,
     plain: uniqueLines(plain),
+    paragraphs,
     contacts: extractContacts(plain),
     links,
     images,
@@ -576,6 +584,7 @@ function finishSection(
     role,
     html,
     plain: text,
+    paragraphs: [],
     contacts,
     links,
     images,

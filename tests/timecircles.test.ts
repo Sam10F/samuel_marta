@@ -260,6 +260,11 @@ describe('the three pages', () => {
     }
     expect(header).toMatch(/Información útil/)
     expect(header).toMatch(/Música/)
-    expect(music).toMatch(/Hagamos juntos la playlist perfecta!!!/)
+    expect(music).not.toMatch(/Hagamos juntos la playlist perfecta!!!/)
+    expect(music).toMatch(/musicCopy/)
+    expect(music).toMatch(/<UModal[\s\S]*<form class="music-form"/)
+    expect(music).toMatch(/title="Añadir canción"/)
+    expect(music).toMatch(/class="add-song"/)
+    expect(music).toMatch(/class="song-scroll"/)
   })
 })
