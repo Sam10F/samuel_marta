@@ -814,7 +814,7 @@ button.action.bg-primary:hover {
   display: grid;
   grid-template-columns: auto minmax(1ch, 1.4fr) minmax(1ch, 1.4fr) auto auto auto;
   column-gap: clamp(0.35rem, 1.6vw, 1rem);
-  align-items: center;
+  align-items: baseline;
   min-width: 0;
   max-width: 100%;
   margin-top: 0;
@@ -866,6 +866,7 @@ button.action.bg-primary:hover {
 
 .voted {
   display: inline-flex;
+  align-self: center;
   align-items: center;
   justify-content: center;
   width: max(24px, min(2.125rem, 12cqi));
@@ -882,6 +883,7 @@ button.action.bg-primary:hover {
 .vote {
   display: inline-flex;
   box-sizing: border-box;
+  align-self: center;
   align-items: center;
   justify-content: center;
   width: max(24px, min(2.125rem, 12cqi));
