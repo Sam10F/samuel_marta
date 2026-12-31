@@ -18,6 +18,8 @@ const line = computed(() => {
 })
 const photos = computed(() => heroPhotos(doc.value))
 const photoIndex = ref(0)
+// Later photos stay without src until they are the visible slide.
+const shown = ref<Record<number, true>>({ 0: true })
 const rotationMs = 7000
 let timer = 0
 let reduceMotion = false
@@ -47,10 +49,18 @@ const photoLabel = computed(() => {
   return photo?.alt ? `${place}. ${photo.alt}` : place
 })
 
+function heroSrc(index: number) {
+  const photo = photos.value[index]
+  if (!photo || (index !== 0 && !shown.value[index])) return undefined
+  return photo.src
+}
+
 function changePhoto(delta: number) {
   const total = photos.value.length
   if (total < 2) return
-  photoIndex.value = (photoIndex.value + delta + total) % total
+  const next = (photoIndex.value + delta + total) % total
+  shown.value[next] = true
+  photoIndex.value = next
 }
 
 function startRotation() {
@@ -185,7 +195,7 @@ useSeoMeta({
             <img
               v-for="(photo, index) in photos"
               :key="photo.src"
-              :src="photo.src"
+              :src="heroSrc(index)"
               :alt="index === photoIndex ? photo.alt : ''"
               :class="{ on: index === photoIndex }"
             />
