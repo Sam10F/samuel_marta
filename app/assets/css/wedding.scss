@@ -99,6 +99,7 @@ iframe {
 
 .mast {
   display: flex;
+  flex-wrap: nowrap;
   align-items: flex-end;
   justify-content: space-between;
   gap: 1.5rem;
@@ -126,7 +127,7 @@ iframe {
 
 .menu {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: flex-end;
 }
@@ -143,6 +144,7 @@ iframe {
   letter-spacing: 0.04em;
   text-decoration: none;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .menu a[aria-current='page'],
@@ -764,13 +766,13 @@ button.action.bg-primary:hover {
   }
 
   :root {
-    --menu-height: 7.25rem;
+    --menu-height: 2.85rem;
   }
 
   .mast {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.3rem;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.5rem;
     padding: 0.45rem 0 0.4rem;
   }
 
@@ -783,12 +785,16 @@ button.action.bg-primary:hover {
   }
 
   .menu {
-    justify-content: flex-start;
-    row-gap: 0.15rem;
+    justify-content: flex-end;
+  }
+
+  .menu a {
+    font-size: 0.75rem;
+    letter-spacing: 0.02em;
   }
 
   .sep {
-    margin: 0 0.4rem 1px;
+    margin: 0 0.35rem 1px;
   }
 
   .flourish {

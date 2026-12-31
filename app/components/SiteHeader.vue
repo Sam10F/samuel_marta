@@ -7,8 +7,11 @@ const props = defineProps<{
 }>()
 
 const letters = computed(() => monogramParts(props.names))
+const homeLabel = computed(() => {
+  const mark = letters.value.join('&')
+  return mark ? `${mark}. Ir al principio` : 'Ir al principio'
+})
 const items = [
-  { key: 'inicio', hash: '#inicio', label: 'Inicio' },
   { key: 'informacion', hash: '#informacion-util', label: 'Información útil' },
   { key: 'musica', hash: '#musica', label: 'Música' },
 ] as const
@@ -16,7 +19,7 @@ const items = [
 
 <template>
   <div class="mast">
-    <NuxtLink :to="{ hash: '#inicio' }" class="monogram">
+    <NuxtLink :to="{ hash: '#inicio' }" class="monogram" :aria-label="homeLabel">
       <template v-for="(letter, index) in letters" :key="`${letter}-${index}`">
         <span v-if="index" class="amp">&</span>{{ letter }}
       </template>
