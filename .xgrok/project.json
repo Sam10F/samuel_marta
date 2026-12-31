@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "setup": "integrated",
+  "languages": ["JavaScript/TypeScript", "TypeScript"],
+  "stacks": ["Node.js", "TypeScript", "Vue"],
+  "markers": ["package.json", "tsconfig.json"],
+  "packageName": "samuel_marta",
+  "suggestedRun": "npm run dev",
+  "suggestedTest": "npm test",
+  "createdAt": "2026-12-27T11:53:21.152Z",
+  "tool": "xgrok"
+}

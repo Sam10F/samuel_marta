@@ -1,0 +1,13 @@
+{
+  "folders": [
+    {
+      "name": "samuel_marta",
+      "path": ".",
+    },
+  ],
+  "settings": {
+    "git.enabled": true,
+    "git.autoRepositoryDetection": true,
+    "git.openRepositoryInParentFolders": "always",
+  },
+}
