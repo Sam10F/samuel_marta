@@ -785,14 +785,18 @@ button.action.bg-primary:hover {
 }
 
 .song-scroll {
+  container-type: inline-size;
   flex: 0 0 70%;
+  min-width: 0;
   min-height: 0;
+  max-width: 100%;
   margin-top: 1rem;
   overflow-x: hidden;
   overflow-y: auto;
 }
 
 .songs {
+  min-width: 0;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -800,33 +804,73 @@ button.action.bg-primary:hover {
 
 .song {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.4fr) auto auto minmax(1.5rem, auto);
-  gap: 0.6rem 1rem;
+  grid-template-columns: auto minmax(1ch, 1.4fr) minmax(1ch, 1.4fr) auto auto auto;
+  column-gap: clamp(0.35rem, 1.6vw, 1rem);
   align-items: center;
+  min-width: 0;
+  max-width: 100%;
   margin-top: 0.4rem;
-  padding: 1rem 1.2rem;
+  padding: 1rem clamp(0.55rem, 2vw, 1.2rem);
   background: var(--song);
 }
 
+.song-rank {
+  color: var(--current);
+  font-family: var(--serif);
+  font-size: 1.35rem;
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
 .song-artist,
-.song-title,
-.song-votes-label {
+.song-title {
+  min-width: 0;
+  overflow: hidden;
   font-size: 1.0625rem;
   font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.song-votes-label {
+  font-size: min(1.0625rem, 7.5cqi);
+  font-weight: 600;
+}
+
+.song-votes,
+.song-votes-label,
+.voted {
+  white-space: nowrap;
 }
 
 .song-votes {
   color: var(--current);
-  font-size: 1.5rem;
+  font-size: min(1.5rem, 11cqi);
   font-weight: 600;
   text-align: right;
 }
 
+.voted {
+  color: var(--ink-strong);
+  font-family: var(--serif);
+  font-size: min(1.0625rem, 7.5cqi);
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1;
+}
+
 .vote {
-  width: 2.125rem;
-  height: 2.125rem;
-  min-width: 1.5rem;
-  min-height: 1.5rem;
+  display: inline-flex;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  width: max(24px, min(2.125rem, 12cqi));
+  height: max(24px, min(2.125rem, 12cqi));
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
   border: 0;
   border-radius: 17px;
   background: var(--ink-strong);
@@ -838,6 +882,19 @@ button.action.bg-primary:hover {
 
 .vote:hover {
   background: #333;
+}
+
+.vote:focus-visible {
+  outline: 3px solid var(--ink-strong);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #fff;
+}
+
+button.vote:disabled,
+button.vote:disabled:hover {
+  background: #4a4a4a;
+  cursor: default;
+  opacity: 1;
 }
 
 @media (max-width: 800px) {
@@ -892,15 +949,6 @@ button.action.bg-primary:hover {
 
   .info-photo {
     width: 100%;
-  }
-
-  .song {
-    grid-template-columns: auto auto minmax(1.5rem, auto);
-  }
-
-  .song-artist,
-  .song-title {
-    grid-column: 1 / -1;
   }
 
   .clock {

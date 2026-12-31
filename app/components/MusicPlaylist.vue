@@ -1,6 +1,13 @@
 <script setup lang="ts">
 import { musicCopy } from '../../shared/presentation'
 import type { Song } from '../../shared/songs'
+import {
+  parseVoteLocks,
+  rememberVote,
+  VOTE_LOCK_STORAGE_KEY,
+  voteIsActive,
+  type VoteLocks,
+} from '../../shared/vote-lock'
 
 const playlist = usePlaylistStore()
 const { doc } = await useWeddingDoc()
@@ -12,6 +19,7 @@ const artistaError = ref('')
 const cancionError = ref('')
 const submitError = ref('')
 const voteErrorFor = ref('')
+const voteLocks = ref<VoteLocks>({})
 const { data, error } = await useAsyncData('canciones', () => $fetch<Song[]>('/api/canciones'))
 if (data.value) playlist.replace(data.value)
 const loadErrorMessage = computed(() =>
@@ -67,11 +75,39 @@ async function onSubmit() {
   songOpen.value = false
 }
 
+function hasVoted(id: string) {
+  return voteIsActive(voteLocks.value[id], new Date())
+}
+
+function readVoteLocks() {
+  try {
+    voteLocks.value = parseVoteLocks(localStorage.getItem(VOTE_LOCK_STORAGE_KEY))
+  } catch {
+    voteLocks.value = {}
+  }
+}
+
+function saveVoteLocks(next: VoteLocks) {
+  voteLocks.value = next
+  try {
+    localStorage.setItem(VOTE_LOCK_STORAGE_KEY, JSON.stringify(next))
+  } catch {
+    // The vote is already saved. This visit still shows voted!.
+  }
+}
+
+onMounted(readVoteLocks)
+
 async function onVote(id: string) {
+  if (hasVoted(id) || playlist.voting.includes(id)) return
   voteErrorFor.value = ''
   submitError.value = ''
-  await playlist.vote(id)
-  if (playlist.error) voteErrorFor.value = id
+  const saved = await playlist.vote(id)
+  if (!saved) {
+    if (playlist.error) voteErrorFor.value = id
+    return
+  }
+  saveVoteLocks(rememberVote(voteLocks.value, id, new Date()))
 }
 
 function voteLabel(count: number) {
@@ -154,18 +190,22 @@ function voteLabel(count: number) {
     <div class="song-scroll" role="region" tabindex="0" aria-labelledby="musica-list-label">
       <p v-if="!playlist.songs.length" class="music-empty">Todavía no hay canciones.</p>
       <ol class="songs">
-        <li v-for="song in playlist.songs" :key="song.id" class="song">
+        <li v-for="(song, index) in playlist.songs" :key="song.id" class="song">
+          <span class="song-rank" aria-hidden="true">{{ index + 1 }}</span>
           <span class="song-artist">{{ song.artista }}</span>
           <span class="song-title">{{ song.cancion }}</span>
           <span class="song-votes">{{ song.votos }}</span>
           <span class="song-votes-label">{{ voteLabel(song.votos) }}</span>
+          <span v-if="hasVoted(song.id)" class="voted">voted!</span>
           <UButton
+            v-else
+            type="button"
             class="vote"
             color="neutral"
             :aria-label="`Sumar un voto a ${song.cancion} de ${song.artista}`"
             :aria-invalid="voteErrorFor === song.id ? 'true' : undefined"
             :aria-describedby="voteErrorFor === song.id ? 'voto-error' : undefined"
-            :disabled="playlist.voting === song.id"
+            :disabled="playlist.voting.includes(song.id)"
             @click="onVote(song.id)"
           >
             +
