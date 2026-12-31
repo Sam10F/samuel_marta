@@ -203,16 +203,19 @@ function editedDoc(doc: WeddingDocument, from: string, to: string): WeddingDocum
 }
 
 async function expectContacts(page: Page, doc: WeddingDocument) {
-  await expect(page.locator('.hero').getByRole('link', { name: /Llamar a / })).toHaveCount(0)
+  await expect(
+    page.locator('.hero').getByRole('link', { name: 'Llamar', exact: true }),
+  ).toHaveCount(0)
+  let calls = 0
+  let emails = 0
   for (const contact of doc.contacts) {
     await expect(page.getByRole('heading', { level: 4, name: contact.label })).toBeVisible()
-    const calls = contact.phones.length ? 1 : 0
-    await expect(page.getByRole('link', { name: `Llamar a ${contact.label}` })).toHaveCount(calls)
-    await expect(page.getByRole('link', { name: `WhatsApp a ${contact.label}` })).toHaveCount(calls)
-    await expect(page.getByRole('link', { name: `Correo a ${contact.label}` })).toHaveCount(
-      contact.emails.length ? 1 : 0,
-    )
+    calls += contact.phones.length
+    emails += contact.emails.length
   }
+  await expect(page.getByRole('link', { name: 'Llamar', exact: true })).toHaveCount(calls)
+  await expect(page.getByRole('link', { name: 'WhatsApp', exact: true })).toHaveCount(calls)
+  await expect(page.getByRole('link', { name: 'Correo', exact: true })).toHaveCount(emails)
 }
 
 async function openHome(page: Page, doc: WeddingDocument, widths = [390, 1280]) {
@@ -319,9 +322,11 @@ test('the filled page shows TimeCircles and follows a given-name edit', async ({
     ).toHaveCount(0)
     await openInfo(page, updated, [1280])
     await expect(page.getByText(person.full, { exact: true })).toHaveCount(0)
-    await expect(page.getByRole('link', { name: `Llamar a ${person.full}` })).toHaveCount(0)
-    await expect(page.getByRole('link', { name: `WhatsApp a ${person.full}` })).toHaveCount(0)
-    await expect(page.getByRole('link', { name: `Correo a ${person.full}` })).toHaveCount(0)
+    const calls = updated.contacts.reduce((count, contact) => count + contact.phones.length, 0)
+    const emails = updated.contacts.reduce((count, contact) => count + contact.emails.length, 0)
+    await expect(page.getByRole('link', { name: 'Llamar', exact: true })).toHaveCount(calls)
+    await expect(page.getByRole('link', { name: 'WhatsApp', exact: true })).toHaveCount(calls)
+    await expect(page.getByRole('link', { name: 'Correo', exact: true })).toHaveCount(emails)
   } catch (error) {
     failure = error
   } finally {

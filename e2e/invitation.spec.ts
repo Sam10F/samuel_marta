@@ -32,10 +32,11 @@ test('inicio keeps the TimeCircles home inside a phone and a wide window', async
     })
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
     await expect(
-      page.locator('.hero').getByRole('link', { name: 'Llamar a Ana Example' }),
+      page.locator('.hero').getByRole('link', { name: 'Llamar', exact: true }),
     ).toHaveCount(0)
-    await expect(page.getByRole('link', { name: 'Llamar a Ana Example' })).toHaveCount(1)
-    await expect(page.getByRole('link', { name: 'Correo a Luis Example' })).toHaveCount(1)
+    await expect(page.getByRole('link', { name: 'Llamar', exact: true })).toHaveCount(2)
+    await expect(page.getByRole('link', { name: 'WhatsApp', exact: true })).toHaveCount(2)
+    await expect(page.getByRole('link', { name: 'Correo', exact: true })).toHaveCount(2)
     await expect(page.getByText('Horario del día')).toHaveCount(0)
     await expect(page.getByText('Fotos')).toHaveCount(0)
     await page.screenshot({ path: `test-results/width-${width}.png`, fullPage: true })
@@ -57,12 +58,10 @@ test('información útil shows one place and hides the empty hotels block', asyn
     await expect(page.getByText(PLACE, { exact: true })).toHaveCount(2)
     await expect(page.getByRole('heading', { name: 'Ana Example', level: 4 })).toHaveCount(1)
     await expect(page.getByRole('heading', { name: 'Luis Example', level: 4 })).toHaveCount(1)
-    await expect(page.getByRole('link', { name: 'Llamar a Ana Example' })).toHaveCount(1)
-    await expect(page.getByRole('link', { name: 'WhatsApp a Ana Example' })).toHaveCount(1)
-    await expect(page.getByRole('link', { name: 'Correo a Ana Example' })).toHaveCount(1)
-    await expect(page.getByRole('link', { name: 'Llamar a Luis Example' })).toHaveCount(1)
-    await expect(page.getByRole('link', { name: 'WhatsApp a Luis Example' })).toHaveCount(1)
-    await expect(page.getByRole('link', { name: 'Correo a Luis Example' })).toHaveCount(1)
+    await expect(page.getByRole('link', { name: 'Llamar', exact: true })).toHaveCount(2)
+    await expect(page.getByRole('link', { name: 'WhatsApp', exact: true })).toHaveCount(2)
+    await expect(page.getByRole('link', { name: 'Correo', exact: true })).toHaveCount(2)
+    await expect(page.getByRole('link', { name: 'Instagram', exact: true })).toHaveCount(0)
     await expectNoConfirmation(page)
     await expectNoOverflow(page)
 

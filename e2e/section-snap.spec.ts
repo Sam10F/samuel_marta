@@ -4,7 +4,7 @@ import { TINY_SWIPE_PX } from '../shared/section-snap'
 const PHONE_WIDTH = 390
 const WIDE_WIDTH = 1280
 const VIEW_HEIGHT = 844
-const SECTION_IDS = ['inicio', 'informacion-util', 'ubicacion', 'contacto', 'musica']
+const SECTION_IDS = ['inicio', 'informacion-util', 'musica']
 
 test.use({ hasTouch: true, viewport: { width: PHONE_WIDTH, height: VIEW_HEIGHT } })
 
