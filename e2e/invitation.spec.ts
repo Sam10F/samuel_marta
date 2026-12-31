@@ -117,6 +117,30 @@ async function expectOneLine(row: Locator) {
   expect(placed?.fits).toBe(true)
 }
 
+async function expectRankAligned(row: Locator) {
+  const delta = await row.evaluate((el) => {
+    function baseline(node: Element | null) {
+      if (!(node instanceof HTMLElement)) return null
+      const probe = document.createElement('span')
+      probe.style.display = 'inline-block'
+      probe.style.width = '0'
+      probe.style.height = '0'
+      probe.style.overflow = 'hidden'
+      probe.style.verticalAlign = 'baseline'
+      node.append(probe)
+      const y = probe.getBoundingClientRect().bottom
+      probe.remove()
+      return y
+    }
+    const rank = baseline(el.querySelector('.song-rank'))
+    const artist = baseline(el.querySelector('.song-artist'))
+    if (rank === null || artist === null) return null
+    return Math.abs(rank - artist)
+  })
+  expect(delta, 'rank and artist share one baseline').not.toBeNull()
+  expect(delta ?? Number.POSITIVE_INFINITY).toBeLessThanOrEqual(1)
+}
+
 async function expectClipped(row: Locator, artist: string, title: string) {
   const clipped = await row.evaluate((el) => {
     function read(selector: string) {
@@ -523,6 +547,8 @@ test('playlist rows keep one line, a rank, and a single vote on a phone and a wi
       await page.setViewportSize({ width, height: 844 })
       await expectOneLine(ranked)
       await expectOneLine(fresh)
+      await expectRankAligned(ranked)
+      await expectRankAligned(fresh)
       await expectClipped(ranked, artist, title)
       await expectRowInView(ranked)
       await expectRowInView(fresh)
@@ -534,6 +560,8 @@ test('playlist rows keep one line, a rank, and a single vote on a phone and a wi
 
     await page.setViewportSize({ width: 320, height: 844 })
     await expectOneLine(ranked)
+    await expectRankAligned(ranked)
+    await expectRankAligned(fresh)
     await expectRowInView(ranked)
     await expectRowInView(fresh)
     await page.evaluate(() => {
