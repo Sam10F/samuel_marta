@@ -2,6 +2,9 @@
 import { heroPhotos } from '../../shared/hero'
 import { displayNames, homeLine, scriptNames } from '../../shared/names'
 import { mapUrl } from '../../shared/presentation'
+
+usePhoneSectionSnap()
+
 const { doc, loadError } = await useWeddingDoc()
 const names = computed(() => (doc.value ? displayNames(doc.value) : []))
 const script = computed(() => scriptNames(names.value))
