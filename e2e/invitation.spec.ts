@@ -44,6 +44,15 @@ function voteName(title: string, artist: string) {
   return `Sumar un voto a ${title} de ${artist}`
 }
 
+async function expectVoted(row: Locator) {
+  const mark = row.locator('.voted')
+  await expect(mark).toBeVisible()
+  await expect(mark.locator('.voted-tick')).toBeVisible()
+  await expect(mark).toHaveText('Voto registrado')
+  await expect(row.getByText('voted!', { exact: true })).toHaveCount(0)
+  await expect(mark).toHaveCSS('color', 'rgb(139, 92, 68)')
+}
+
 async function addSong(page: Page, artist: string, title: string) {
   await page.locator('#musica').getByRole('button', { name: ADD_SONG }).click()
   const dialog = page.getByRole('dialog', { name: ADD_SONG })
@@ -454,7 +463,7 @@ test('playlist rows keep one line, a rank, and a single vote on a phone and a wi
     await button.dispatchEvent('click')
     expect(votePosts.length).toBe(2)
     releaseVote()
-    await expect(row.locator('.voted')).toHaveText('voted!')
+    await expectVoted(row)
     await expect(row.getByRole('button', { name })).toHaveCount(0)
     await expect(row.locator('.song-votes')).toHaveText('2')
     await expect(row.locator('.song-votes-label')).toHaveText('votos')
@@ -476,7 +485,7 @@ test('playlist rows keep one line, a rank, and a single vote on a phone and a wi
     await page.reload()
     await expectSectionAt(page, '#musica')
     const again = page.locator('.song', { hasText: title })
-    await expect(again.locator('.voted')).toHaveText('voted!')
+    await expectVoted(again)
     await expect(again.getByRole('button', { name })).toHaveCount(0)
     await expect(again.locator('.song-votes')).toHaveText('2')
     expect(votePosts.length).toBe(2)
@@ -503,7 +512,7 @@ test('playlist rows keep one line, a rank, and a single vote on a phone and a wi
     await expectSectionAt(page, '#musica')
     const ranked = page.locator('.song', { hasText: title })
     const fresh = page.locator('.song', { hasText: otherTitle })
-    await expect(ranked.locator('.voted')).toHaveText('voted!')
+    await expectVoted(ranked)
     await expect(fresh.locator('.voted')).toHaveCount(0)
     await expect(
       fresh.getByRole('button', { name: voteName(otherTitle, otherArtist) }),

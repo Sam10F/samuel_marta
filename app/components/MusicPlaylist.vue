@@ -92,7 +92,7 @@ function saveVoteLocks(next: VoteLocks) {
   try {
     localStorage.setItem(VOTE_LOCK_STORAGE_KEY, JSON.stringify(next))
   } catch {
-    // The vote is already saved. This visit still shows voted!.
+    // The vote is already saved. This visit still shows the tick.
   }
 }
 
@@ -196,7 +196,19 @@ function voteLabel(count: number) {
           <span class="song-title">{{ song.cancion }}</span>
           <span class="song-votes">{{ song.votos }}</span>
           <span class="song-votes-label">{{ voteLabel(song.votos) }}</span>
-          <span v-if="hasVoted(song.id)" class="voted">voted!</span>
+          <span v-if="hasVoted(song.id)" class="voted">
+            <svg class="voted-tick" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path
+                fill="none"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2.6"
+                d="M4.5 12.5 9.2 17.2 19.5 6.8"
+              />
+            </svg>
+            <span class="sr-only">Voto registrado</span>
+          </span>
           <UButton
             v-else
             type="button"
