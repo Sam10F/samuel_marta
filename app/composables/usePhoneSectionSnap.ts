@@ -52,6 +52,13 @@ export function usePhoneSectionSnap() {
     return Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
   }
 
+  function dragRange(index: number, tops: number[]) {
+    const range = neighborScrollRange(index, tops, maxScroll())
+    // Trailing footer text is not a snap stop. A drag on the last section can reach it.
+    if (index >= tops.length - 1) range.max = Math.max(range.max, maxScroll())
+    return range
+  }
+
   function measure(): MeasuredSection[] {
     const root = document.getElementById('contenido') ?? document.querySelector('main')
     if (!root) return []
@@ -149,7 +156,7 @@ export function usePhoneSectionSnap() {
     if (sections.length < 2) return
     const tops = sections.map((section) => section.top)
     const index = sectionIndexAt(window.scrollY, tops)
-    const range = neighborScrollRange(index, tops, maxScroll())
+    const range = dragRange(index, tops)
     gesture = {
       id: touch.identifier,
       startX: touch.clientX,
@@ -183,7 +190,7 @@ export function usePhoneSectionSnap() {
       if (sections.length > 1) {
         const tops = sections.map((section) => section.top)
         const index = sectionIndexAt(window.scrollY, tops)
-        const range = neighborScrollRange(index, tops, maxScroll())
+        const range = dragRange(index, tops)
         active.min = range.min
         active.max = range.max
         active.index = index
@@ -240,6 +247,18 @@ export function usePhoneSectionSnap() {
     if (move === 'stay') {
       if (vertical) window.scrollTo({ top: startScroll, left: 0, behavior: 'auto' })
       return
+    }
+    if (move === 'next' && index >= sections.length - 1) {
+      const end = maxScroll()
+      const top = active.tops[index] ?? startScroll
+      if (end > top + 2) {
+        window.scrollTo({
+          top: end,
+          left: 0,
+          behavior: settleBehavior(window.matchMedia('(prefers-reduced-motion: reduce)').matches),
+        })
+        return
+      }
     }
     const el = sections[targetIndex(index, move, sections.length)]
     if (!el) return

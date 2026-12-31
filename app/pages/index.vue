@@ -222,7 +222,10 @@ useSeoMeta({
           </div>
         </section>
         <UsefulInfo :doc="doc" :active-section="sectionCurrent" />
-        <MusicPlaylist />
+        <div class="closing">
+          <MusicPlaylist />
+          <SiteFooter :doc="doc" />
+        </div>
       </main>
     </div>
   </div>

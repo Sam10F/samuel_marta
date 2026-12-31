@@ -92,6 +92,16 @@ iframe {
   padding: 3rem 0;
 }
 
+.sheet {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+}
+
+.sheet > .thanks {
+  flex: 1 0 auto;
+}
+
 .missing,
 .thanks {
   color: var(--ink-strong);
@@ -663,6 +673,68 @@ button.action.bg-primary:hover {
   flex: 0 0 auto;
   margin: 0.45rem auto 0;
   font-size: 1.125rem;
+}
+
+.closing:has(.site-footer) {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-height: calc(100svh - var(--menu-height));
+}
+
+.closing:has(.site-footer) .music {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 12rem;
+}
+
+.closing:has(.site-footer) .song-scroll {
+  flex: 1 1 auto;
+  min-height: 8rem;
+}
+
+.site-footer {
+  flex: 0 0 auto;
+  background: var(--band);
+  color: var(--ink-strong);
+}
+
+.site-footer-inner {
+  width: min(40rem, calc(100% - 2rem));
+  margin: 0 auto;
+  padding: 0.85rem 0 1rem;
+  text-align: center;
+}
+
+.site-footer .flourish {
+  display: block;
+  width: 5.5rem;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto 0.45rem;
+  color: var(--muted);
+}
+
+.site-footer p {
+  margin: 0.35rem 0 0;
+  color: var(--ink-strong);
+  font-family: var(--sans);
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.site-footer a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.15em;
+  overflow-wrap: anywhere;
+}
+
+.site-footer a:hover {
+  text-decoration-thickness: 2px;
 }
 
 .music-form {

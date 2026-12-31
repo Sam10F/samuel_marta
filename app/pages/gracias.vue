@@ -1,6 +1,7 @@
 <script setup lang="ts">
 const store = useWeddingStore()
 store.restoreThanks()
+const { doc } = await useWeddingDoc()
 
 const named = computed(() => store.thanks?.rsvp?.nombre || '')
 
@@ -11,7 +12,7 @@ useSeoMeta({
 </script>
 
 <template>
-  <div>
+  <div class="sheet">
     <a class="skip" href="#contenido">Ir al contenido</a>
     <main id="contenido" class="wrap thanks">
       <section>
@@ -53,5 +54,6 @@ useSeoMeta({
         </template>
       </section>
     </main>
+    <SiteFooter :doc="doc" />
   </div>
 </template>

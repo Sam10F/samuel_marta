@@ -10,6 +10,7 @@ import { loadWeddingFromNotion } from '../shared/notion'
 import {
   actionLinks,
   confirmationUsesForm,
+  footerParagraphs,
   musicCopy,
   thanksActions,
   visibleSections,
@@ -143,6 +144,73 @@ describe('the Notion page becomes the invitation', () => {
       { title: 'La playlist', description: 'Primera frase. Segunda frase.' },
     )
     assert.equal(JSON.stringify(from([heading('Música')])).includes('Hagamos juntos'), false)
+  })
+
+  it('reads the Footer paragraphs and hides a missing or blank one', () => {
+    const heading = (text: string) => ({
+      type: 'heading_2',
+      heading_2: { rich_text: [{ plain_text: text }] },
+    })
+    const paragraph = (text: string, href?: string) => ({
+      type: 'paragraph',
+      paragraph: { rich_text: [{ plain_text: text, ...(href ? { href } : {}) }] },
+    })
+    const from = (blocks: NotionBlock[]) =>
+      footerParagraphs(documentFromNotion({ title: 'Ana y Luis', blocks }))
+
+    assert.deepEqual(from([]), [])
+    assert.deepEqual(from([heading('Footer')]), [])
+    assert.deepEqual(from([heading('Footer'), paragraph('   ')]), [])
+    assert.deepEqual(from([heading('footer'), paragraph('Esto no es el pie.')]), [])
+    assert.deepEqual(from([heading('Pie'), paragraph('Esto tampoco.')]), [])
+    assert.deepEqual(
+      from([
+        heading('Footer'),
+        {
+          type: 'bulleted_list_item',
+          bulleted_list_item: { rich_text: [{ plain_text: 'Solo una lista' }] },
+        },
+      ]),
+      [],
+    )
+    assert.deepEqual(from([heading('Footer'), paragraph('Nos vemos en la celebración.')]), [
+      [{ text: 'Nos vemos en la celebración.' }],
+    ])
+    assert.deepEqual(
+      from([
+        heading('Footer'),
+        paragraph('Primera línea del pie.'),
+        paragraph(''),
+        paragraph('Segunda línea del pie.'),
+      ]),
+      [[{ text: 'Primera línea del pie.' }], [{ text: 'Segunda línea del pie.' }]],
+    )
+    const linked = from([
+      heading('Footer'),
+      paragraph('Escribid a la organización', 'https://example.com/notas'),
+    ])
+    assert.equal(linked[0]?.[0]?.href, 'https://example.com/notas')
+    assert.equal(linked[0]?.[0]?.text, 'Escribid a la organización')
+    const escapedDoc = documentFromNotion({
+      title: 'Ana y Luis',
+      blocks: [heading('Footer'), paragraph('<script>alert(1)</script>')],
+    })
+    assert.equal(footerParagraphs(escapedDoc)[0]?.[0]?.text, '<script>alert(1)</script>')
+    assert.equal(
+      (escapedDoc.sections.find((section) => section.heading === 'Footer')?.html || '').includes(
+        '<script>alert',
+      ),
+      false,
+    )
+
+    const doc = documentFromNotion({
+      title: 'Ana y Luis',
+      blocks: [heading('Footer'), paragraph('Nos vemos en la celebración.')],
+    })
+    assert.equal(
+      visibleSections(doc).some((section) => section.heading === 'Footer'),
+      false,
+    )
   })
 
   it('uses the couple confirmation link instead of the generated form', () => {

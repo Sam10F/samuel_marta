@@ -14,8 +14,87 @@ export function musicCopy(doc: WeddingDocument | null | undefined) {
   return { title, description }
 }
 
+export interface FooterRun {
+  text: string
+  href?: string
+}
+
+const FOOTER_HEADING = 'Footer'
+
+function decodeFooterText(value: string) {
+  return value
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+}
+
+function footerRuns(inner: string): FooterRun[] {
+  const runs: FooterRun[] = []
+  const pattern = /<a\b[^>]*\bhref="([^"]*)"[^>]*>([\s\S]*?)<\/a>|([^<]+)|<[^>]*>/g
+  for (const match of inner.matchAll(pattern)) {
+    if (match[1] != null) {
+      const text = decodeFooterText((match[2] || '').replace(/<[^>]+>/g, ''))
+      if (!text) continue
+      const href = safeUrl(decodeFooterText(match[1]))
+      runs.push(href ? { text, href } : { text })
+      continue
+    }
+    if (match[3]) {
+      const text = decodeFooterText(match[3])
+      if (text) runs.push({ text })
+    }
+  }
+  const merged: FooterRun[] = []
+  for (const run of runs) {
+    const previous = merged[merged.length - 1]
+    if (previous && !previous.href && !run.href) previous.text += run.text
+    else merged.push({ ...run })
+  }
+  return merged
+}
+
+function footerPlain(runs: FooterRun[]) {
+  return runs
+    .map((run) => run.text)
+    .join('')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+/** Paragraphs under the Notion heading Footer. Empty when that section is missing or blank. */
+export function footerParagraphs(doc: WeddingDocument | null | undefined): FooterRun[][] {
+  const section = doc?.sections.find((item) => item.heading === FOOTER_HEADING)
+  if (!section) return []
+  const expected = section.paragraphs
+    .map((paragraph) => paragraph.replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+  if (!expected.length) return []
+  const html = [...section.html.matchAll(/<p(?:\s[^>]*)?>([\s\S]*?)<\/p>/g)].map(
+    (match) => match[1] || '',
+  )
+  const paragraphs: FooterRun[][] = []
+  let cursor = 0
+  for (const plain of expected) {
+    let matched: FooterRun[] | null = null
+    while (cursor < html.length) {
+      const runs = footerRuns(html[cursor] || '')
+      cursor += 1
+      if (footerPlain(runs) === plain) {
+        matched = runs
+        break
+      }
+    }
+    paragraphs.push(matched ?? [{ text: plain }])
+  }
+  return paragraphs.filter((paragraph) => footerPlain(paragraph))
+}
+
 export function visibleSections(doc: WeddingDocument) {
   return doc.sections.filter((section) => {
+    if (section.heading === FOOTER_HEADING) return false
     if (section.role === 'date' || section.role === 'place' || section.role === 'event')
       return false
     if (section.empty && section.role !== 'confirmation') return false
