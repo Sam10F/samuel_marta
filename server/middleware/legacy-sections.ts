@@ -1,7 +1,7 @@
 const sections: Record<string, string> = {
   '/informacion-util': '/#ceremonia',
   '/informacion-util/banquete': '/#banquete',
-  '/informacion-util/hoteles': '/#hoteles',
+  '/informacion-util/hoteles': '/#informacion-util',
   '/musica': '/#musica',
 }
 

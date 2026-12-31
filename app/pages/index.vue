@@ -2,8 +2,6 @@
 import { heroPhotos } from '../../shared/hero'
 import { displayNames, homeLine, scriptNames } from '../../shared/names'
 import { mapUrl } from '../../shared/presentation'
-import type { VenueKind } from '../../shared/venues'
-
 const { doc, loadError } = await useWeddingDoc()
 const names = computed(() => (doc.value ? displayNames(doc.value) : []))
 const script = computed(() => scriptNames(names.value))
@@ -24,12 +22,13 @@ const sectionOrder = [
   'informacion-util',
   'ceremonia',
   'banquete',
-  'hoteles',
+  'ubicacion',
+  'contacto',
   'musica',
 ] as const
 
 const headerCurrent = ref<'inicio' | 'informacion' | 'musica'>('inicio')
-const venueCurrent = ref<VenueKind | null>(null)
+const sectionCurrent = ref<string | null>(null)
 const topbar = ref<HTMLElement | null>(null)
 
 const photoLabel = computed(() => {
@@ -74,9 +73,16 @@ function headerFor(id: string) {
   return 'informacion' as const
 }
 
-function venueFor(id: string): VenueKind | null {
-  if (id === 'ceremonia' || id === 'banquete' || id === 'hoteles') return id
-  if (id === 'informacion-util') return 'ceremonia'
+function sectionFor(id: string) {
+  if (
+    id === 'informacion-util' ||
+    id === 'ceremonia' ||
+    id === 'banquete' ||
+    id === 'ubicacion' ||
+    id === 'contacto'
+  ) {
+    return id
+  }
   return null
 }
 
@@ -107,7 +113,7 @@ function syncFromScroll() {
     }
   }
   headerCurrent.value = headerFor(active)
-  venueCurrent.value = venueFor(active)
+  sectionCurrent.value = sectionFor(active)
 }
 
 function onScroll() {
@@ -207,7 +213,7 @@ useSeoMeta({
             </div>
           </div>
         </section>
-        <UsefulInfo :doc="doc" :active-venue="venueCurrent" />
+        <UsefulInfo :doc="doc" :active-section="sectionCurrent" />
         <MusicPlaylist />
       </main>
     </div>
