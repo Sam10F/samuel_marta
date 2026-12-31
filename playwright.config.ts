@@ -53,12 +53,12 @@ export default defineConfig({
   projects: [
     {
       name: 'chrome',
-      testIgnore: ['**/filled-page.spec.ts', '**/hero-controls.spec.ts'],
+      testIgnore: ['**/filled-page.spec.ts', '**/hero-controls.spec.ts', '**/section-snap.spec.ts'],
       use: { ...chrome, baseURL: 'http://127.0.0.1:4173' },
     },
     {
       name: 'hero-controls',
-      testMatch: '**/hero-controls.spec.ts',
+      testMatch: ['**/hero-controls.spec.ts', '**/section-snap.spec.ts'],
       use: { ...chrome, baseURL: 'http://127.0.0.1:4175' },
     },
     {
