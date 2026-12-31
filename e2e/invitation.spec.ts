@@ -2,7 +2,14 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { expect, test } from '@playwright/test'
 import type { Song } from '../shared/songs'
-import { expectHome, expectInfoChrome, expectNoConfirmation, expectNoOverflow } from './layout'
+import {
+  expectHome,
+  expectInfoChrome,
+  expectMenu,
+  expectNoConfirmation,
+  expectNoOverflow,
+  expectSectionAt,
+} from './layout'
 
 const SONGS = path.resolve('data/e2e-canciones.json')
 const DATE = '12 de junio de 2027'
@@ -23,72 +30,127 @@ test('inicio keeps the TimeCircles home inside a phone and a wide window', async
       place: PLACE,
       dateText: DATE,
     })
-    await expect(page.getByRole('link', { name: 'Llamar a Ana Example' })).toHaveCount(0)
-    await expect(page.getByRole('link', { name: 'Correo a Luis Example' })).toHaveCount(0)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+    await expect(page.getByRole('heading', { name: 'Contacto', level: 2 })).toHaveCount(1)
+    await expect(page.getByRole('heading', { name: 'Ana Example', level: 3 })).toHaveCount(1)
+    await expect(page.getByRole('heading', { name: 'Luis Example', level: 3 })).toHaveCount(1)
+    await expect(page.getByRole('link', { name: 'Llamar a Ana Example' })).toHaveCount(1)
+    await expect(page.getByRole('link', { name: 'Correo a Luis Example' })).toHaveCount(1)
     await expect(page.getByText('Horario del día')).toHaveCount(0)
     await expect(page.getByText('Fotos')).toHaveCount(0)
     await page.screenshot({ path: `test-results/width-${width}.png`, fullPage: true })
   }
 })
 
-test('información útil lists the venues and the contacts', async ({ page }) => {
+test('información útil scrolls to each section and keeps the contacts', async ({ page }) => {
   const routes = [
     {
       path: '/informacion-util',
+      hash: '#ceremonia',
       label: 'Ceremonia',
       fields: ['Web:', 'Fecha:', 'Hora:'],
       place: true,
     },
     {
       path: '/informacion-util/banquete',
+      hash: '#banquete',
       label: 'Banquete',
       fields: ['Web:', 'Fecha:', 'Hora:'],
       place: true,
     },
     {
       path: '/informacion-util/hoteles',
+      hash: '#hoteles',
       label: 'Hoteles',
       fields: ['Web:', 'Teléfono:'],
       place: false,
     },
   ]
+  const header = page.getByRole('navigation', { name: 'Secciones' })
+  const side = page.getByRole('navigation', { name: 'Información útil' })
+
   for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto('/')
+    await expect(page).toHaveTitle('Ana y Luis')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+
+    await header.getByRole('link', { name: 'Información útil', exact: true }).click()
+    await expectSectionAt(page, '#informacion-util')
+    await expectMenu(page, 'Información útil')
+    await expect(side.getByRole('link', { name: 'Ceremonia', exact: true })).toHaveAttribute(
+      'aria-current',
+      'location',
+    )
+
+    await side.getByRole('link', { name: 'Banquete', exact: true }).click()
+    await expectSectionAt(page, '#banquete')
+    await expectInfoChrome(page, 'Banquete', width)
+
+    await header.getByRole('link', { name: 'Música', exact: true }).click()
+    await expectSectionAt(page, '#musica')
+    await expectMenu(page, 'Música')
+    await expect(page.locator('#musica').getByRole('heading', { level: 2 })).toHaveText(
+      'Hagamos juntos la playlist perfecta!!!',
+    )
+    await expect(side.getByRole('link', { name: 'Banquete', exact: true })).not.toHaveAttribute(
+      'aria-current',
+    )
+
+    await header.getByRole('link', { name: 'Inicio', exact: true }).click()
+    await expect
+      .poll(async () => {
+        const url = new URL(page.url())
+        if (url.pathname !== '/' || url.hash !== '#inicio') return false
+        return page.locator('#inicio').evaluate((el) => Math.abs(el.getBoundingClientRect().top) <= 2)
+      })
+      .toBe(true)
+    await expectMenu(page, 'Inicio')
+    await expect(page).toHaveTitle('Ana y Luis')
+
     for (const route of routes) {
-      await page.setViewportSize({ width, height: 844 })
       await page.goto(route.path)
-      await expect(page).toHaveTitle(`${route.label} · Ana y Luis`)
-      await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName(route.label)
+      await expectSectionAt(page, route.hash)
+      await expect(page).toHaveTitle('Ana y Luis')
+      await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ana & Luis')
       await expectInfoChrome(page, route.label, width)
+      const section = page.locator(route.hash)
+      await expect(section.getByRole('heading', { level: 2, name: route.label })).toHaveCount(1)
       for (const field of route.fields) {
-        const line = page.locator('.info-text p').filter({ hasText: field })
+        const line = section.locator('.info-text p').filter({ hasText: field })
         await expect(line).toBeVisible()
         if (field === 'Web:') await expect(line).toHaveText(/^\s*Web:\s*$/)
         else await expect(line.locator('strong')).toHaveText('')
       }
       if (route.place) {
-        await expect(page.getByRole('heading', { name: 'Ubicación', level: 2 })).toBeVisible()
+        await expect(section.getByRole('heading', { name: 'Ubicación', level: 3 })).toHaveCount(1)
       } else {
-        await expect(page.getByRole('heading', { name: 'Ubicación', level: 2 })).toHaveCount(0)
-        await expect(page.getByText(/^Fecha:/)).toHaveCount(0)
+        await expect(section.getByRole('heading', { name: 'Ubicación' })).toHaveCount(0)
+        await expect(section.locator('.info-text p').filter({ hasText: 'Fecha:' })).toHaveCount(0)
       }
       await expect(page.getByRole('link', { name: 'Cómo llegar' })).toHaveCount(0)
       await expect(page.getByText('Wedding Plaza')).toHaveCount(0)
       await expectNoConfirmation(page)
       await expectNoOverflow(page)
     }
-  }
 
-  await page.setViewportSize({ width: 1280, height: 844 })
-  await page.goto('/informacion-util')
-  await expect(page.getByRole('heading', { name: 'Contacto', level: 2 })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Ana Example', level: 3 })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Luis Example', level: 3 })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Llamar a Ana Example' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'WhatsApp a Ana Example' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Correo a Ana Example' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Llamar a Luis Example' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'WhatsApp a Luis Example' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Correo a Luis Example' })).toBeVisible()
+    await page.goto('/informacion-util/')
+    await expectSectionAt(page, '#ceremonia')
+    await expect(page).toHaveTitle('Ana y Luis')
+    await expect(page.getByRole('heading', { name: 'Información útil', level: 2 })).toHaveCount(1)
+    await expect(page.getByRole('heading', { name: 'Ubicación', level: 3 })).toHaveCount(2)
+    await expect(page.locator('.info-text p').filter({ hasText: 'Fecha:' })).toHaveCount(2)
+    await expect(page.getByRole('heading', { name: 'Contacto', level: 2 })).toHaveCount(1)
+    await expect(page.getByRole('heading', { name: 'Ana Example', level: 3 })).toHaveCount(1)
+    await expect(page.getByRole('heading', { name: 'Luis Example', level: 3 })).toHaveCount(1)
+    await expect(page.getByRole('link', { name: 'Llamar a Ana Example' })).toHaveCount(1)
+    await expect(page.getByRole('link', { name: 'WhatsApp a Ana Example' })).toHaveCount(1)
+    await expect(page.getByRole('link', { name: 'Correo a Ana Example' })).toHaveCount(1)
+    await expect(page.getByRole('link', { name: 'Llamar a Luis Example' })).toHaveCount(1)
+    await expect(page.getByRole('link', { name: 'WhatsApp a Luis Example' })).toHaveCount(1)
+    await expect(page.getByRole('link', { name: 'Correo a Luis Example' })).toHaveCount(1)
+  }
 })
 
 test('música starts empty, then keeps a song and its vote after reload', async ({ page }) => {
@@ -98,8 +160,11 @@ test('música starts empty, then keeps a song and its vote after reload', async 
   try {
     await page.setViewportSize({ width: 1280, height: 844 })
     await page.goto('/musica')
-    await expect(page).toHaveTitle('Música · Ana y Luis')
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    await expectSectionAt(page, '#musica')
+    await expect(page).toHaveTitle('Ana y Luis')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ana & Luis')
+    await expect(page.locator('#musica').getByRole('heading', { level: 2 })).toHaveText(
       'Hagamos juntos la playlist perfecta!!!',
     )
     await expect(
@@ -129,7 +194,8 @@ test('música starts empty, then keeps a song and its vote after reload', async 
     await expect(row.locator('.song-votes-label')).toHaveText('votos')
 
     await page.reload()
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    await expectSectionAt(page, '#musica')
+    await expect(page.locator('#musica').getByRole('heading', { level: 2 })).toHaveText(
       'Hagamos juntos la playlist perfecta!!!',
     )
     const again = page.locator('.song', { hasText: title })

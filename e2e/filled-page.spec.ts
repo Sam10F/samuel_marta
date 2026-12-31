@@ -5,7 +5,13 @@ import { displayNames, homeLine, scriptNames } from '../shared/names'
 import { splitEventLine } from '../shared/text'
 import type { WeddingDocument } from '../shared/types'
 import { venueViews } from '../shared/venues'
-import { expectHome, expectInfoChrome, expectNoConfirmation, expectNoOverflow } from './layout'
+import {
+  expectHome,
+  expectInfoChrome,
+  expectNoConfirmation,
+  expectNoOverflow,
+  expectSectionAt,
+} from './layout'
 
 const MARK = 'QaSamuel'
 const RESTORE_FILE = 'test-results/notion-name-restore.json'
@@ -196,14 +202,6 @@ function editedDoc(doc: WeddingDocument, from: string, to: string): WeddingDocum
   }
 }
 
-async function expectContactsOffHome(page: Page, doc: WeddingDocument) {
-  for (const contact of doc.contacts) {
-    await expect(page.getByRole('link', { name: `Llamar a ${contact.label}` })).toHaveCount(0)
-    await expect(page.getByRole('link', { name: `WhatsApp a ${contact.label}` })).toHaveCount(0)
-    await expect(page.getByRole('link', { name: `Correo a ${contact.label}` })).toHaveCount(0)
-  }
-}
-
 async function openHome(page: Page, doc: WeddingDocument, widths = [390, 1280]) {
   const line = homeLine(doc.dateText, doc.placeText)
   for (const width of widths) {
@@ -215,7 +213,8 @@ async function openHome(page: Page, doc: WeddingDocument, widths = [390, 1280]) 
       place: line.place,
       dateText: doc.dateText,
     })
-    await expectContactsOffHome(page, doc)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+    await expect(page.getByRole('heading', { name: 'Contacto', level: 2 })).toHaveCount(1)
   }
 }
 
@@ -224,17 +223,21 @@ async function openInfo(page: Page, doc: WeddingDocument, widths = [390, 1280]) 
   for (const width of widths) {
     await page.setViewportSize({ width, height: 844 })
     await page.goto('/informacion-util')
-    await expect(page).toHaveTitle(`Ceremonia · ${doc.title}`)
+    await expectSectionAt(page, '#ceremonia')
+    await expect(page).toHaveTitle(doc.title)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(scriptNames(displayNames(doc)))
     await expectInfoChrome(page, 'Ceremonia', width)
-    await expect(page.locator('.info-text p').filter({ hasText: 'Web:' })).toBeVisible()
-    await expect(page.locator('.info-text p').filter({ hasText: 'Fecha:' })).toBeVisible()
-    await expect(page.locator('.info-text p').filter({ hasText: 'Hora:' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Ubicación', level: 2 })).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Cómo llegar' })).toHaveCount(
+    const section = page.locator('#ceremonia')
+    await expect(section.locator('.info-text p').filter({ hasText: 'Web:' })).toBeVisible()
+    await expect(section.locator('.info-text p').filter({ hasText: 'Fecha:' })).toBeVisible()
+    await expect(section.locator('.info-text p').filter({ hasText: 'Hora:' })).toBeVisible()
+    await expect(section.getByRole('heading', { name: 'Ubicación', level: 3 })).toBeVisible()
+    await expect(section.getByRole('link', { name: 'Cómo llegar' })).toHaveCount(
       ceremony.filter((venue) => venue.location).length,
     )
     await expect(page.getByText('Wedding Plaza')).toHaveCount(0)
-    await expect(page.getByRole('heading', { name: 'Contacto', level: 2 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Contacto', level: 2 })).toHaveCount(1)
     for (const contact of doc.contacts) {
       await expect(page.getByRole('heading', { level: 3, name: contact.label })).toBeVisible()
       if (contact.phones.length) {

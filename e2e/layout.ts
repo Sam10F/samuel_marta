@@ -18,6 +18,12 @@ function remaining(parts: CountdownParts) {
   return parts.days * 86400 + parts.hours * 3600 + parts.minutes * 60 + parts.seconds
 }
 
+const MENU_HREFS = {
+  Inicio: '/#inicio',
+  'Información útil': '/#informacion-util',
+  Música: '/#musica',
+} as const
+
 async function paint(locator: Locator) {
   return locator.evaluate((el) => {
     const style = getComputedStyle(el)
@@ -25,6 +31,7 @@ async function paint(locator: Locator) {
       color: style.color,
       background: style.backgroundColor,
       weight: style.fontWeight,
+      decoration: style.textDecorationLine,
     }
   })
 }
@@ -57,11 +64,17 @@ export async function expectNoConfirmation(page: Page) {
 export async function expectMenu(page: Page, current: (typeof MENU)[number]) {
   const nav = page.getByRole('navigation', { name: 'Secciones' })
   await expect(nav.getByRole('link')).toHaveText([...MENU])
-  const currentLink = nav.getByRole('link', { name: new RegExp(`^${current}$`, 'i') })
-  await expect(currentLink).toHaveAttribute('aria-current', 'page')
+  for (const label of MENU) {
+    const link = nav.getByRole('link', { name: label, exact: true })
+    await expect(link).toHaveAttribute('href', MENU_HREFS[label])
+    if (label !== current) await expect(link).not.toHaveAttribute('aria-current')
+  }
+  const currentLink = nav.getByRole('link', { name: current, exact: true })
+  await expect(currentLink).toHaveAttribute('aria-current', 'location')
   const style = await paint(currentLink)
-  expect(style.color).toBe('rgb(217, 143, 106)')
+  expect(style.color).toBe('rgb(139, 92, 68)')
   expect(style.weight === 'bold' || Number(style.weight) >= 700).toBeTruthy()
+  expect(style.decoration).toContain('underline')
   const seps = nav.locator('.sep')
   await expect(seps).toHaveCount(MENU.length - 1)
   const dot = await seps.first().evaluate((el) => getComputedStyle(el).backgroundColor)
@@ -75,7 +88,7 @@ export async function expectMonogram(page: Page, names: string[]) {
     letter.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
   )
   const link = page.locator('a.monogram')
-  await expect(link).toHaveAttribute('href', '/')
+  await expect(link).toHaveAttribute('href', '/#inicio')
   await expect(link).toHaveText(new RegExp(`^\\s*${letters.join('\\s*&\\s*')}\\s*$`))
 }
 
@@ -144,22 +157,23 @@ export async function expectHome(page: Page, options: HomeExpect) {
       hero: heroBox.width,
       left: Math.abs(frameBox.left - heroBox.left),
       barTop: Math.abs(barBox.top - heroBox.top),
-      veil: getComputedStyle(bar).backgroundColor.replace(/\s/g, ''),
+      barPosition: getComputedStyle(bar).position,
+      barBackground: getComputedStyle(bar).backgroundColor,
     }
   })
   expect(frame).toBeTruthy()
   expect(Math.abs((frame?.hero || 0) - (frame?.frame || 0))).toBeLessThanOrEqual(1)
   expect(frame?.left || 1).toBeLessThanOrEqual(1)
   expect(frame?.barTop || 1).toBeLessThanOrEqual(1)
-  const veil = options.width < 800 ? /rgba\(247,245,242,0\.94/ : /rgba\(247,245,242,0\.5/
-  expect(frame?.veil).toMatch(veil)
+  expect(frame?.barPosition).toBe('fixed')
+  expect(frame?.barBackground).toBe('rgb(247, 245, 242)')
 
   const when = page.locator('.when')
   await expect(when.locator('.when-date')).toHaveText(options.date)
   const place = when.getByRole('link', { name: options.place, exact: true })
   await expect(place).toBeVisible()
   await expect(place).toHaveAttribute('href', mapUrl(options.place))
-  await expect(page.getByRole('link', { name: 'Cómo llegar' })).toHaveCount(0)
+  await expect(page.locator('.hero').getByRole('link', { name: 'Cómo llegar' })).toHaveCount(0)
   if (options.width >= 800) {
     await expect(when.locator('.flourish')).toHaveCount(2)
     const dateBox = await when.locator('.when-date').boundingBox()
@@ -184,21 +198,32 @@ export async function expectHome(page: Page, options: HomeExpect) {
 
 export async function expectInfoChrome(page: Page, current: string, width: number) {
   await expectMenu(page, 'Información útil')
-  const band = await page.locator('.band').evaluate((el) => getComputedStyle(el).backgroundColor)
+  const band = await page.locator('.topbar').evaluate((el) => getComputedStyle(el).backgroundColor)
   expect(band).toBe('rgb(247, 245, 242)')
   const side = page.getByRole('navigation', { name: 'Información útil' })
   await expect(side.getByRole('link')).toHaveText(['Ceremonia', 'Banquete', 'Hoteles'])
-  const currentLink = side.getByRole('link', { name: new RegExp(`^${current}$`, 'i') })
-  await expect(currentLink).toHaveAttribute('aria-current', 'page')
+  const sideHrefs = [
+    ['Ceremonia', '/#ceremonia'],
+    ['Banquete', '/#banquete'],
+    ['Hoteles', '/#hoteles'],
+  ] as const
+  for (const [label, href] of sideHrefs) {
+    const link = side.getByRole('link', { name: label, exact: true })
+    await expect(link).toHaveAttribute('href', href)
+    if (label !== current) await expect(link).not.toHaveAttribute('aria-current')
+  }
+  const currentLink = side.getByRole('link', { name: current, exact: true })
+  await expect(currentLink).toHaveAttribute('aria-current', 'location')
   const currentStyle = await paint(currentLink)
   expect(currentStyle.background).toBe('rgb(32, 176, 222)')
-  expect(currentStyle.color).toBe('rgb(255, 255, 255)')
+  expect(currentStyle.color).toBe('rgb(33, 33, 33)')
+  expect(currentStyle.decoration).toContain('underline')
   const otherName = current === 'Ceremonia' ? 'Banquete' : 'Ceremonia'
   const other = side.getByRole('link', { name: otherName, exact: true })
   await other.hover()
   const hoverStyle = await paint(other)
   expect(hoverStyle.background).toBe('rgb(32, 176, 222)')
-  expect(hoverStyle.color).toBe('rgb(255, 255, 255)')
+  expect(hoverStyle.color).toBe('rgb(33, 33, 33)')
 
   const sideBox = await side.boundingBox()
   const contentBox = await page.locator('.info-content').boundingBox()
@@ -213,4 +238,21 @@ export async function expectInfoChrome(page: Page, current: string, width: numbe
     ).toBeTruthy()
     expect(ratio > 0.2 && ratio < 0.34, `side column ratio ${ratio}`).toBeTruthy()
   }
+}
+
+export async function expectSectionAt(page: Page, hash: string) {
+  const id = hash.slice(1)
+  await expect
+    .poll(async () => {
+      const url = new URL(page.url())
+      if (url.pathname !== '/' || url.hash !== hash) return false
+      return page.evaluate((sectionId) => {
+        const el = document.getElementById(sectionId)
+        const bar = document.querySelector('.topbar')
+        if (!el || !bar) return false
+        const gap = el.getBoundingClientRect().top - bar.getBoundingClientRect().bottom
+        return Math.abs(gap) <= 2
+      }, id)
+    })
+    .toBe(true)
 }
