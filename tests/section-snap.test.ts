@@ -40,6 +40,23 @@ describe('phone section snap', () => {
     assert.equal(PHONE_MAX_WIDTH_QUERY, '(max-width: 800px)')
   })
 
+  it('snaps only Inicio, Información útil, and Música', () => {
+    const info = readFileSync(new URL('../app/components/UsefulInfo.vue', import.meta.url), 'utf8')
+    const home = readFileSync(new URL('../app/pages/index.vue', import.meta.url), 'utf8')
+    const music = readFileSync(
+      new URL('../app/components/MusicPlaylist.vue', import.meta.url),
+      'utf8',
+    )
+    assert.match(home, /id="inicio"[^>]*page-section/)
+    assert.match(info, /id="informacion-util"[\s\S]{0,80}page-section/)
+    assert.match(music, /id="musica"[^>]*page-section/)
+    assert.match(info, /class="info-card venue-block"/)
+    assert.equal(/id="ubicacion"[\s\S]{0,180}page-section/.test(info), false)
+    assert.equal(/id="contacto"[\s\S]{0,180}page-section/.test(info), false)
+    assert.match(info, /id="ubicacion"/)
+    assert.match(info, /id="contacto"/)
+  })
+
   it('treats a short or sideways move as undecided or horizontal', () => {
     assert.equal(gestureAxis(2, 4), 'undecided')
     assert.equal(gestureAxis(40, 8), 'horizontal')

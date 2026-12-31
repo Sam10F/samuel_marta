@@ -37,8 +37,9 @@ const CLICK_BLOCK_MS = 400
 
 /**
  * On a phone-width window, a vertical swipe follows the finger and then
- * settles on the next or previous `.page-section`. Pinch-zoom, horizontal
- * moves, the wheel, and the keyboard keep their normal scrolling.
+ * settles on the next or previous snap section: Inicio, Información útil,
+ * or Música. Pinch-zoom, horizontal moves, the wheel, and the keyboard keep
+ * their normal scrolling. Highlighting a subsection does not add a snap stop.
  */
 export function usePhoneSectionSnap() {
   let gesture: Gesture | null = null

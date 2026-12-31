@@ -1,7 +1,10 @@
 /** Phone layout breakpoint already used by the home page stylesheet. */
 export const PHONE_MAX_WIDTH_QUERY = '(max-width: 800px)'
 
-/** Home page blocks the snap may land on. Read live so removed sections drop out. */
+/**
+ * Home blocks the snap may land on: Inicio, Información útil, and Música.
+ * Subsection ids stay in the page, and those boxes must not use this class.
+ */
 export const PAGE_SECTION_SELECTOR = '.page-section'
 
 /** Movement below this stays on the current section. */

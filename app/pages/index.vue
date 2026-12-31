@@ -2,15 +2,20 @@
 import { heroPhotos } from '../../shared/hero'
 import { displayNames, homeLine, scriptNames } from '../../shared/names'
 import { mapUrl } from '../../shared/presentation'
+import { placeTitle } from '../../shared/venues'
 
 usePhoneSectionSnap()
 
 const { doc, loadError } = await useWeddingDoc()
 const names = computed(() => (doc.value ? displayNames(doc.value) : []))
 const script = computed(() => scriptNames(names.value))
-const line = computed(() =>
-  doc.value ? homeLine(doc.value.dateText, doc.value.placeText) : { date: '', place: '' },
-)
+const line = computed(() => {
+  if (!doc.value) return { date: '', place: '' }
+  return {
+    date: homeLine(doc.value.dateText, '').date,
+    place: placeTitle(doc.value.placeText),
+  }
+})
 const photos = computed(() => heroPhotos(doc.value))
 const photoIndex = ref(0)
 const rotationMs = 7000

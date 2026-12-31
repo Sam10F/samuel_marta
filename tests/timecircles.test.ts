@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs'
 import { countdownParts, madridTarget } from '../shared/countdown'
 import { documentFromNotion } from '../shared/document'
 import { monogramParts, scriptNames } from '../shared/names'
-import { venueViews } from '../shared/venues'
+import { instagramUrl, locationInstagram, placeTitle, venueViews } from '../shared/venues'
 import { addSong, listSongs, voteSong } from '../server/utils/songs'
 import type { NotionBlock } from '../shared/types'
 
@@ -144,6 +144,74 @@ describe('useful information', () => {
     assert.equal(ceremony?.date, '3 de julio de 2026')
     assert.equal(ceremony?.time, '18:00')
     assert.equal(ceremony?.location, 'Dehesa la Cenia, León')
+    assert.equal(ceremony?.instagram, '')
+  })
+
+  it('reads Instagram from a labeled handle or an instagram.com link', () => {
+    const handle = documentFromNotion({
+      title: 'Samuel y Marta',
+      blocks: [
+        { type: 'heading_2', heading_2: { rich_text: [{ plain_text: 'Ceremonia' }] } },
+        {
+          type: 'paragraph',
+          paragraph: { rich_text: [{ plain_text: 'Ubicación: Dehesa la Cenia, León' }] },
+        },
+        {
+          type: 'paragraph',
+          paragraph: { rich_text: [{ plain_text: 'Instagram: @dehesa.la.cenia' }] },
+        },
+      ] as NotionBlock[],
+    })
+    const ceremony = venueViews(handle, 'ceremonia')[0]
+    assert.equal(ceremony?.instagram, 'https://www.instagram.com/dehesa.la.cenia/')
+    assert.equal(
+      ceremony?.notes.some((note) => /instagram/i.test(note)),
+      false,
+    )
+
+    const linked = documentFromNotion({
+      title: 'Samuel y Marta',
+      blocks: [
+        { type: 'heading_2', heading_2: { rich_text: [{ plain_text: 'Banquete' }] } },
+        {
+          type: 'paragraph',
+          paragraph: { rich_text: [{ plain_text: 'Ubicación: Dehesa la Cenia, León' }] },
+        },
+        {
+          type: 'paragraph',
+          paragraph: {
+            rich_text: [{ plain_text: 'perfil', href: 'https://instagram.com/dehesa' }],
+          },
+        },
+      ] as NotionBlock[],
+    })
+    const banquet = venueViews(linked, 'banquete')[0]
+    assert.equal(banquet?.location, 'Dehesa la Cenia, León')
+    assert.equal(banquet?.instagram, 'https://instagram.com/dehesa')
+
+    const place = documentFromNotion({
+      title: 'Samuel y Marta',
+      blocks: [
+        { type: 'heading_2', heading_2: { rich_text: [{ plain_text: 'Lugar' }] } },
+        {
+          type: 'paragraph',
+          paragraph: { rich_text: [{ plain_text: 'Dehesa la Cenia, León' }] },
+        },
+        {
+          type: 'paragraph',
+          paragraph: { rich_text: [{ plain_text: 'Instagram: https://instagram.com/dehesa' }] },
+        },
+      ] as NotionBlock[],
+    })
+    const section = place.sections.find((item) => item.role === 'place')
+    assert.equal(placeTitle(place.placeText), 'Dehesa la Cenia, León')
+    assert.equal(
+      locationInstagram(section?.plain || '', section?.links || []),
+      'https://instagram.com/dehesa',
+    )
+    assert.equal(instagramUrl('javascript:alert(1)'), '')
+    assert.equal(instagramUrl('https://evil.example/instagram.com/dehesa'), '')
+    assert.equal(instagramUrl(''), '')
   })
 })
 

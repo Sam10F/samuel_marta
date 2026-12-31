@@ -26,19 +26,25 @@ export function mapUrl(placeText: string) {
   return `https://maps.google.com/maps?q=${encodeURIComponent(placeText)}`
 }
 
-export function actionLinks(contacts: Contact[]) {
-  const links: { label: string; href: string }[] = []
+export interface ActionLink {
+  kind: 'phone' | 'whatsapp' | 'mail'
+  label: string
+  href: string
+}
+
+/** Contacto buttons name the action. The person's name stays in the heading. */
+export function actionLinks(contacts: Contact[]): ActionLink[] {
+  const links: ActionLink[] = []
   for (const contact of contacts) {
     for (const phone of contact.phones) {
       const tel = safeUrl(`tel:${phone}`)
       const wa = whatsAppNumber(phone)
-      if (tel) links.push({ label: contactPhrase('Llamar', contact.label), href: tel })
-      if (wa)
-        links.push({ label: contactPhrase('WhatsApp', contact.label), href: `https://wa.me/${wa}` })
+      if (tel) links.push({ kind: 'phone', label: 'Llamar', href: tel })
+      if (wa) links.push({ kind: 'whatsapp', label: 'WhatsApp', href: `https://wa.me/${wa}` })
     }
     for (const email of contact.emails) {
       const href = safeUrl(`mailto:${email}`)
-      if (href) links.push({ label: contactPhrase('Correo', contact.label), href })
+      if (href) links.push({ kind: 'mail', label: 'Correo', href })
     }
   }
   return links

@@ -73,14 +73,7 @@ describe('the Notion page becomes the invitation', () => {
     )
     assert.deepEqual(
       actionLinks(contact.contacts).map((link) => link.label),
-      [
-        'Llamar a Ana Example',
-        'WhatsApp a Ana Example',
-        'Correo a Ana Example',
-        'Llamar a Luis Example',
-        'WhatsApp a Luis Example',
-        'Correo a Luis Example',
-      ],
+      ['Llamar', 'WhatsApp', 'Correo', 'Llamar', 'WhatsApp', 'Correo'],
     )
     assert.match(contact.html, /<wbr>/)
     assert.equal(doc.dateText, '12 de junio de 2027')
@@ -176,7 +169,7 @@ describe('attendance', () => {
     assert.match(await readFile(store, 'utf8'), /Prima Ana/)
     const actions = thanksActions(doc, parsed.rsvp).map((action) => action.label)
     assert.equal(
-      actions.some((label) => /correo/i.test(label)),
+      actions.some((label) => /correo a Ana Example/i.test(label)),
       true,
     )
     assert.equal(
@@ -327,8 +320,12 @@ describe('the filled wedding page', () => {
       /Sin gluten/,
     )
     const links = actionLinks(doc.contacts).map((link) => link.label)
-    assert.equal(links.includes('Llamar a Ana Example Norte'), true)
-    assert.equal(links.includes('Correo a Luis Example Mayor'), true)
+    assert.equal(links.includes('Llamar'), true)
+    assert.equal(links.includes('Correo'), true)
+    assert.equal(
+      links.some((label) => label.includes('Ana')),
+      false,
+    )
   })
 
   it('updates every place a Prometidos value is shown', () => {

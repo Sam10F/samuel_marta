@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { homeLine } from '../../shared/names'
-import { mapUrl } from '../../shared/presentation'
+import { isEventHeading } from '../../shared/text'
 import type { WeddingDocument } from '../../shared/types'
-import { venueViews, type VenueView } from '../../shared/venues'
+import { locationInstagram, placeTitle, venueViews, type VenueView } from '../../shared/venues'
 
 const props = defineProps<{
   doc: WeddingDocument
@@ -26,6 +25,7 @@ function filled(venue: VenueView) {
     venue.time ||
     venue.phone ||
     venue.location ||
+    venue.instagram ||
     venue.notes.length ||
     venue.images.length,
   )
@@ -49,13 +49,24 @@ const groups = computed(() => {
 })
 
 const sharedPlace = computed(() => {
-  const place = homeLine('', props.doc.placeText).place
+  const place = placeTitle(props.doc.placeText)
   const key = fold(place)
   if (!key) return ''
   const shown = groups.value.some((group) =>
     group.venues.some((venue) => fold(venue.location) === key),
   )
   return shown ? '' : place
+})
+
+const sharedInstagram = computed(() => {
+  if (!sharedPlace.value) return ''
+  const place = props.doc.sections.find((section) => section.role === 'place' && !section.empty)
+  if (place) return locationInstagram(place.plain, place.links)
+  const event = props.doc.sections.find(
+    (section) => isEventHeading(section.heading) && !section.empty,
+  )
+  if (event) return locationInstagram(event.plain, event.links)
+  return locationInstagram(props.doc.placeText)
 })
 
 const nav = computed(() => {
@@ -101,7 +112,7 @@ function current(id: string) {
           v-for="group in groups"
           :id="group.kind"
           :key="group.kind"
-          class="info-card venue-block page-section"
+          class="info-card venue-block"
           :aria-labelledby="`${group.kind}-title`"
         >
           <article v-for="(venue, index) in group.venues" :key="`${group.kind}-${index}`">
@@ -141,20 +152,7 @@ function current(id: string) {
               />
               <template v-if="venue.showLocation">
                 <h3 class="place-heading">Ubicación</h3>
-                <p>
-                  <strong>{{ venue.location }}</strong>
-                </p>
-                <p class="actions">
-                  <UButton
-                    :to="mapUrl(venue.location)"
-                    target="_blank"
-                    color="neutral"
-                    variant="outline"
-                    class="action"
-                  >
-                    Cómo llegar
-                  </UButton>
-                </p>
+                <PlaceSpot :name="venue.location" :instagram="venue.instagram" />
               </template>
               <p v-for="note in venue.notes" :key="note">{{ note }}</p>
             </div>
@@ -163,31 +161,18 @@ function current(id: string) {
         <section
           v-if="sharedPlace"
           id="ubicacion"
-          class="info-card page-section"
+          class="info-card"
           aria-labelledby="ubicacion-title"
         >
           <h3 id="ubicacion-title" class="place-heading">Ubicación</h3>
           <div class="info-text">
-            <p>
-              <strong>{{ sharedPlace }}</strong>
-            </p>
-            <p class="actions">
-              <UButton
-                :to="mapUrl(sharedPlace)"
-                target="_blank"
-                color="neutral"
-                variant="outline"
-                class="action"
-              >
-                Cómo llegar
-              </UButton>
-            </p>
+            <PlaceSpot :name="sharedPlace" :instagram="sharedInstagram" />
           </div>
         </section>
         <section
           v-if="doc.contacts.length"
           id="contacto"
-          class="contacts info-card page-section"
+          class="contacts info-card"
           aria-labelledby="contacto-title"
         >
           <h3 id="contacto-title" class="place-heading">Contacto</h3>
