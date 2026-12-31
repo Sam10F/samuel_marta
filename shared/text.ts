@@ -218,11 +218,18 @@ export function splitEventLine(plain: string) {
   return { date, place }
 }
 
+function isInstagramAnnotation(line: string) {
+  const trimmed = line.trim()
+  if (!trimmed) return false
+  if (/^instagram\b/.test(fold(trimmed))) return true
+  return /^(?:https?:\/\/)?(?:www\.|m\.)?instagram\.com\/\S+$/i.test(trimmed)
+}
+
 export function eventLineCovers(plain: string, parsed: { date: string; place: string }) {
   const lines = plain
     .split(/\n+/)
     .map((line) => line.trim())
-    .filter(Boolean)
+    .filter((line) => line && !isInstagramAnnotation(line))
   if (lines.length !== 1) return false
   return eventKey(lines[0] || '') === eventKey(`${parsed.date}${parsed.place}`)
 }
