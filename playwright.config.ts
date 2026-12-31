@@ -18,6 +18,12 @@ const notionEnv = { ...process.env }
 delete notionEnv.CONTENT_FIXTURE
 notionEnv.RSVP_STORE = path.resolve('data/e2e-notion-confirmaciones.jsonl')
 notionEnv.SONG_STORE = path.resolve('data/e2e-notion-canciones.json')
+const footerEnv = {
+  ...process.env,
+  CONTENT_FIXTURE: path.resolve('tests/fixtures/ana-luis-footer.json'),
+  RSVP_STORE: path.resolve('data/e2e-footer-confirmaciones.jsonl'),
+  SONG_STORE: path.resolve('data/e2e-footer-canciones.json'),
+}
 
 export default defineConfig({
   testDir: 'e2e',
@@ -49,11 +55,23 @@ export default defineConfig({
       timeout: 60_000,
       env: heroEnv,
     },
+    {
+      command: 'pnpm exec nuxt preview --host 127.0.0.1 --port 4176',
+      url: 'http://127.0.0.1:4176',
+      reuseExistingServer: false,
+      timeout: 60_000,
+      env: footerEnv,
+    },
   ],
   projects: [
     {
       name: 'chrome',
-      testIgnore: ['**/filled-page.spec.ts', '**/hero-controls.spec.ts', '**/section-snap.spec.ts'],
+      testIgnore: [
+        '**/filled-page.spec.ts',
+        '**/hero-controls.spec.ts',
+        '**/section-snap.spec.ts',
+        '**/footer.spec.ts',
+      ],
       use: { ...chrome, baseURL: 'http://127.0.0.1:4173' },
     },
     {
@@ -66,6 +84,12 @@ export default defineConfig({
       testMatch: '**/filled-page.spec.ts',
       timeout: 240_000,
       use: { ...chrome, baseURL: 'http://127.0.0.1:4174' },
+    },
+    {
+      name: 'footer',
+      testMatch: '**/footer.spec.ts',
+      timeout: 120_000,
+      use: { ...chrome, baseURL: 'http://127.0.0.1:4176' },
     },
   ],
 })
